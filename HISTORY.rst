@@ -1,6 +1,20 @@
 =======
 History
 =======
+2026.12.2 -- Bugfix: neutral hypervalent halogens are written as neutral
+    * ``to_smiles`` (through ``to_RDKMol``) wrote a neutral BrF3 as ``F[Br+](F)F``, charge
+      +1, and likewise BrF5, ClF3, ClF5 and ClF2: RDKit allows Cl and Br only valence
+      1, so the search for formal charges had no neutral choice for them. Unless
+      another molecule in the same database had given every atom a formal_charge
+      column, in which case the stored zeros were used, so the same molecule was
+      written differently depending on its neighbours (halogen H4, ChemAI 6103 vs
+      6106). The halogens and xenon now have their hypervalent valences in that search
+      (``HYPERVALENT_VALENCES``: neutral 1/3/5/7, anions 0/2/4/6; Xe 0-8): FBr(F)F,
+      FBr(F)(F)(F)F, FCl(F)F, FCl(F)(F)(F)F, FClF.
+    * Checked on every record of pm8-data 2026.12.02 (2,251, with and without the
+      formal_charge column): only those five species change, all to their correct
+      charge; nothing else changes.
+
 2026.11.23 -- A canonical form for SDF files, and text properties keep their spaces
     * ``to_sdf_text(canonical=True)`` (and ``to_sdf``) writes a form that depends only
       on the configuration, so reading the file and writing it again gives the same

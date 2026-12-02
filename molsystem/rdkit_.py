@@ -71,12 +71,27 @@ def _charge_cost(atno, q, metal=False):
     return cost
 
 
+#: The valences, beyond RDKit's, of the halogens and xenon in real hypervalent
+#: compounds, by formal charge: neutral ClF3, BrF5, IF7, XeO4; the anions BrF4-,
+#: IF6- and the centres of Cl3- and I3-. RDKit allows Cl and Br only valence 1,
+#: so without these a neutral BrF3 could only be written as [Br+] (halogen H4,
+#: ChemAI 6106: F[Br+](F)F for BrF3 of charge 0).
+HYPERVALENT_VALENCES = {
+    17: {0: (1, 3, 5, 7), -1: (0, 2, 4, 6)},
+    35: {0: (1, 3, 5, 7), -1: (0, 2, 4, 6)},
+    53: {0: (1, 3, 5, 7), -1: (0, 2, 4, 6)},
+    54: {0: (0, 2, 4, 6, 8)},
+}
+
+
 def _candidates(atno, v_sigma, aromatic, charge=None):
     """The (formal charge, radical electrons, pi) an atom can have.
 
     The valence an atom with formal charge q may have is that of the
     isoelectronic element, as RDKit has it: N+ like C, O- like F, B- like C,
-    P- like S. An atom short of its lowest valence has the difference as
+    P- like S. The halogens and xenon also have their hypervalent valences
+    (``HYPERVALENT_VALENCES``): neutral ClF3 and BrF5, the anions BrF4- and IF6-.
+    An atom short of its lowest valence has the difference as
     radical electrons. Atoms in aromatic rings may take part in a ring double
     bond (pi = 1), like the carbons of benzene, or not (pi = 0), like the N of
     pyrrole or a carbanion in a ring.
@@ -104,6 +119,9 @@ def _candidates(atno, v_sigma, aromatic, charge=None):
         if z < 1 or z > 118:
             continue
         valences = list(table.GetValenceList(z))
+        extra = HYPERVALENT_VALENCES.get(atno, {}).get(q)
+        if extra is not None:
+            valences = sorted(set(valences) | set(extra))
         if -1 in valences:
             # Metals have any valence and no radicals in RDKit
             if q == 0:
