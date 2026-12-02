@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>molsystem.rdkit_ &#8212; MolSystem 2026.11.23 documentation</title>
+    <title>molsystem.rdkit_ &#8212; MolSystem 2026.12.2 documentation</title>
   
   
   
@@ -47,7 +47,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-PQXXTJ2');</script>
 <!-- End Google Tag Manager -->
 
-    <script src="../../_static/documentation_options.js?v=bd31c218"></script>
+    <script src="../../_static/documentation_options.js?v=b19db33a"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -61,7 +61,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.11.23" />
+  <meta name="docsearch:version" content="2026.12.2" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -559,12 +559,27 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     <span class="k">return</span> <span class="n">cost</span>
 
 
+<span class="c1">#: The valences, beyond RDKit's, of the halogens and xenon in real hypervalent</span>
+<span class="c1">#: compounds, by formal charge: neutral ClF3, BrF5, IF7, XeO4; the anions BrF4-,</span>
+<span class="c1">#: IF6- and the centres of Cl3- and I3-. RDKit allows Cl and Br only valence 1,</span>
+<span class="c1">#: so without these a neutral BrF3 could only be written as [Br+] (halogen H4,</span>
+<span class="c1">#: ChemAI 6106: F[Br+](F)F for BrF3 of charge 0).</span>
+<span class="n">HYPERVALENT_VALENCES</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="mi">17</span><span class="p">:</span> <span class="p">{</span><span class="mi">0</span><span class="p">:</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">6</span><span class="p">)},</span>
+    <span class="mi">35</span><span class="p">:</span> <span class="p">{</span><span class="mi">0</span><span class="p">:</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">6</span><span class="p">)},</span>
+    <span class="mi">53</span><span class="p">:</span> <span class="p">{</span><span class="mi">0</span><span class="p">:</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">6</span><span class="p">)},</span>
+    <span class="mi">54</span><span class="p">:</span> <span class="p">{</span><span class="mi">0</span><span class="p">:</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">8</span><span class="p">)},</span>
+<span class="p">}</span>
+
+
 <span class="k">def</span><span class="w"> </span><span class="nf">_candidates</span><span class="p">(</span><span class="n">atno</span><span class="p">,</span> <span class="n">v_sigma</span><span class="p">,</span> <span class="n">aromatic</span><span class="p">,</span> <span class="n">charge</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""The (formal charge, radical electrons, pi) an atom can have.</span>
 
 <span class="sd">    The valence an atom with formal charge q may have is that of the</span>
 <span class="sd">    isoelectronic element, as RDKit has it: N+ like C, O- like F, B- like C,</span>
-<span class="sd">    P- like S. An atom short of its lowest valence has the difference as</span>
+<span class="sd">    P- like S. The halogens and xenon also have their hypervalent valences</span>
+<span class="sd">    (``HYPERVALENT_VALENCES``): neutral ClF3 and BrF5, the anions BrF4- and IF6-.</span>
+<span class="sd">    An atom short of its lowest valence has the difference as</span>
 <span class="sd">    radical electrons. Atoms in aromatic rings may take part in a ring double</span>
 <span class="sd">    bond (pi = 1), like the carbons of benzene, or not (pi = 0), like the N of</span>
 <span class="sd">    pyrrole or a carbanion in a ring.</span>
@@ -592,6 +607,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <span class="k">if</span> <span class="n">z</span> <span class="o">&lt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">z</span> <span class="o">&gt;</span> <span class="mi">118</span><span class="p">:</span>
             <span class="k">continue</span>
         <span class="n">valences</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">GetValenceList</span><span class="p">(</span><span class="n">z</span><span class="p">))</span>
+        <span class="n">extra</span> <span class="o">=</span> <span class="n">HYPERVALENT_VALENCES</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">atno</span><span class="p">,</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">q</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">extra</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">valences</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">valences</span><span class="p">)</span> <span class="o">|</span> <span class="nb">set</span><span class="p">(</span><span class="n">extra</span><span class="p">))</span>
         <span class="k">if</span> <span class="o">-</span><span class="mi">1</span> <span class="ow">in</span> <span class="n">valences</span><span class="p">:</span>
             <span class="c1"># Metals have any valence and no radicals in RDKit</span>
             <span class="k">if</span> <span class="n">q</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
