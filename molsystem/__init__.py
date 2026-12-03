@@ -45,6 +45,12 @@ try:
 except ImportError:
     pass
 from .rdkit_ import rdkit_version, rdkit_citations  # noqa: F401
+from .sdf_consistency import (  # noqa: F401
+    SDFConsistencyError,
+    XYZ_MISMATCH_CHOICES,
+    XYZ_TOLERANCE,
+    sdf_set_coordinates,
+)
 
 # Handle versioneer
 from ._version import get_versions

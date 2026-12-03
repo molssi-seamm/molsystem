@@ -124,7 +124,9 @@ class InChIMixin:
         rdkMol = self.to_RDKMol()
         rdkConf = rdkMol.GetConformers()[0]
         Chem.rdMolTransforms.CanonicalizeConformer(rdkConf)
-        self.from_RDKMol(rdkMol)
+        # Only the coordinates: the molecule's SEAMM|XYZ|json| holds those before
+        # the rotation
+        self.coordinates_from_RDKMol(rdkConf)
 
         if name is not None:
             self.name = name
