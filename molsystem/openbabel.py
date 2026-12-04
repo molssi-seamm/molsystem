@@ -19,6 +19,8 @@ except ModuleNotFoundError:
 
 from seamm_util import CompactJSONEncoder
 
+from .sdf_consistency import check_charge_and_spin, check_radicals, check_xyz
+
 from .bonds import dative_donor_acceptor, DATIVE
 
 logger = logging.getLogger(__name__)
@@ -240,7 +242,13 @@ class OpenBabelMixin:
         return ob_mol
 
     def from_OBMol(
-        self, ob_mol, properties="all", atoms=True, coordinates=True, bonds=True
+        self,
+        ob_mol,
+        properties="all",
+        atoms=True,
+        coordinates=True,
+        bonds=True,
+        xyz_mismatch="error",
     ):
         """Transform an Open Babel molecule into the current object.
 
@@ -261,12 +269,20 @@ class OpenBabelMixin:
         bonds : bool = True
             Recreate the bonds from the RDKit molecule
 
+        xyz_mismatch : str = "error"
+            What to do if the coordinates in the SEAMM|XYZ|json| data item differ
+            from the molecule's (the atom block of an SDF file) by more than
+            molsystem.XYZ_TOLERANCE: "error" raises SDFConsistencyError, "use
+            property" or "use atom block" choose one. A molecule from to_OBMol
+            whose atoms were then moved must have that data item deleted.
+
         Returns
         -------
         (str, str) : system_name, configuration_name
         """
         system_name = None
         configuration_name = None
+        record = ob_mol.GetTitle()
 
         atnos = []
         Xs = []
@@ -329,6 +345,8 @@ class OpenBabelMixin:
         if self.__class__.__name__ == "_Configuration":
             self.charge = ob_mol.GetTotalCharge()
             self.spin_multiplicity = ob_mol.GetTotalSpinMultiplicity()
+            stored_charge = data.get("SEAMM|net charge|int|")
+            stored_multiplicity = data.get("SEAMM|spin multiplicity|int|")
             if "SEAMM|net charge|int|" in data:
                 self.charge = int(data["SEAMM|net charge|int|"])
                 del data["SEAMM|net charge|int|"]
@@ -336,12 +354,26 @@ class OpenBabelMixin:
                 self.spin_multiplicity = int(data["SEAMM|spin multiplicity|int|"])
                 del data["SEAMM|spin multiplicity|int|"]
             if "SEAMM|radical electrons|json|" in data:
-                stored = json.loads(data["SEAMM|radical electrons|json|"])
-                if len(stored) == len(rs):
-                    rs = [int(r) for r in stored]
+                rs = check_radicals(
+                    rs, data["SEAMM|radical electrons|json|"], name=record
+                )
                 del data["SEAMM|radical electrons|json|"]
+            check_charge_and_spin(
+                atnos,
+                qs,
+                rs,
+                charge=stored_charge,
+                multiplicity=stored_multiplicity,
+                name=record,
+            )
             if "SEAMM|XYZ|json|" in data:
-                XYZ = json.loads(data["SEAMM|XYZ|json|"])
+                XYZ = check_xyz(
+                    [[x, y, z] for x, y, z in zip(Xs, Ys, Zs)],
+                    data["SEAMM|XYZ|json|"],
+                    name=record,
+                    xyz_mismatch=xyz_mismatch,
+                    cell=data.get("SEAMM|cell|json|"),
+                )
                 Xs = [x for x, y, z in XYZ]
                 Ys = [y for x, y, z in XYZ]
                 Zs = [z for x, y, z in XYZ]
@@ -461,7 +493,7 @@ class OpenBabelMixin:
 
         return [x for x in maplist]
 
-    def from_sdf_text(self, text, properties="all"):
+    def from_sdf_text(self, text, properties="all", xyz_mismatch="error"):
         """Get the text of an SDF file for the configuration.
 
         Parameters
@@ -471,6 +503,10 @@ class OpenBabelMixin:
 
         properties : str = "all"
             Whether to include all properties or none
+
+        xyz_mismatch : str = "error"
+            If the SEAMM|XYZ|json| data item disagrees with the atom block: "error",
+            "use property" or "use atom block". See from_OBMol.
 
         Returns
         -------
@@ -483,7 +519,9 @@ class OpenBabelMixin:
         obConversion.ReadString(obMol, text)
         self._restore_text_values(obMol, text)
 
-        sysname, confname = self.from_OBMol(obMol, properties=properties)
+        sysname, confname = self.from_OBMol(
+            obMol, properties=properties, xyz_mismatch=xyz_mismatch
+        )
 
         if sysname is None and confname is None:
             # See if the system and configuration names are encoded in the tit
@@ -541,13 +579,17 @@ class OpenBabelMixin:
             if value != pair.GetValue() and stripped == pair.GetValue().strip():
                 pair.SetValue(value)
 
-    def from_sdf(self, path):
+    def from_sdf(self, path, xyz_mismatch="error"):
         """Directly read an SDF file for the configuration.
 
         Parameters
         ----------
         path : pathlib.Path or str
             The path or name of the file to write.
+
+        xyz_mismatch : str = "error"
+            If the SEAMM|XYZ|json| data item disagrees with the atom block: "error",
+            "use property" or "use atom block". See from_OBMol.
 
         Returns
         -------
@@ -557,7 +599,7 @@ class OpenBabelMixin:
         path = Path(path)
         text = path.read_text()
 
-        return self.from_sdf_text(text)
+        return self.from_sdf_text(text, xyz_mismatch=xyz_mismatch)
 
     def to_sdf_text(self, canonical=False):
         """Get the text of an SDF file for the configuration.

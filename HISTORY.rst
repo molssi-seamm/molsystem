@@ -1,6 +1,33 @@
 =======
 History
 =======
+2026.12.4 -- SDF files: the SEAMM data items must agree with the atom block
+    * Reading an SDF file (from_sdf, from_sdf_text, from_OBMol and from_RDKMol) now
+      refuses a record whose ``SEAMM|XYZ|json|`` coordinates differ from its atom block
+      by more than ``molsystem.XYZ_TOLERANCE`` (1e-3 Å), with SDFConsistencyError
+      naming the record, the atom and the largest deviation. Before, the data item
+      silently replaced the atom block, so a file whose atom block had been edited
+      was read with its old structure (a job ran from the wrong geometry). Periodic
+      records are compared modulo the lattice vectors. ``xyz_mismatch="use atom
+      block"`` or ``"use property"`` explicitly chooses one.
+    * A net charge that disagrees with the formal charges in the atom block, a spin
+      multiplicity impossible for the number of electrons or for the radical
+      electrons, or radical electrons that disagree with the atom block, give a
+      warning; the SEAMM values are used as before. Only what the file states is
+      compared: an ion without formal charges, or an atom with three or more radical
+      electrons (which MDL files cannot hold), is not a mismatch.
+    * The RDKit reader now also takes the radical electrons and the cell from their
+      SEAMM data items, as the Open Babel reader does.
+    * New ``molsystem.sdf_set_coordinates(text, coordinates, record=0)`` changes the
+      coordinates of a record in the atom block and ``SEAMM|XYZ|json|`` together;
+      use it rather than editing the atom block of a file written by SEAMM.
+    * ``from_inchi`` now keeps its rotation to the standard orientation, which the
+      stale coordinates had undone.
+    * A molecule from to_OBMol or to_RDKMol whose atoms are then moved is refused by
+      from_OBMol or from_RDKMol: delete its ``SEAMM|XYZ|json|`` first, or use
+      coordinates_from_OBMol / coordinates_from_RDKMol.
+    * Every SDF file of pm8-data (1,934) reads as before, with no warnings.
+
 2026.12.2 -- Bugfix: neutral hypervalent halogens are written as neutral
     * ``to_smiles`` (through ``to_RDKMol``) wrote a neutral BrF3 as ``F[Br+](F)F``, charge
       +1, and likewise BrF5, ClF3, ClF5 and ClF2: RDKit allows Cl and Br only valence

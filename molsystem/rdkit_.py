@@ -17,6 +17,8 @@ except ModuleNotFoundError:
 
 from seamm_util import CompactJSONEncoder
 
+from .sdf_consistency import check_charge_and_spin, check_radicals, check_xyz
+
 from .bonds import dative_donor_acceptor, DATIVE, DATIVE_ORDERS
 
 logger = logging.getLogger(__name__)
@@ -530,6 +532,7 @@ class RDKitMixin:
         atoms=True,
         coordinates=True,
         bonds=True,
+        xyz_mismatch="error",
     ):
         """Transform an RDKit molecule into the current object.
 
@@ -549,6 +552,13 @@ class RDKitMixin:
 
         bonds : bool = True
             Recreate the bonds from the RDKit molecule
+
+        xyz_mismatch : str = "error"
+            What to do if the coordinates in the SEAMM|XYZ|json| property differ
+            from the conformer's by more than molsystem.XYZ_TOLERANCE: "error"
+            raises SDFConsistencyError, "use property" or "use atom block" choose
+            one. A molecule from to_RDKMol whose conformer was then changed must
+            have that property cleared.
 
         Returns
         -------
@@ -588,6 +598,38 @@ class RDKitMixin:
             Zs.append(atom_coords[2])
             logger.debug(f"{atom_coords[0]} {atom_coords[1]} {atom_coords[2]}")
 
+        data = mol.GetPropsAsDict()
+        record = mol.GetProp("_Name") if mol.HasProp("_Name") else ""
+        cell = None
+        if self.__class__.__name__ == "_Configuration":
+            if "SEAMM|radical electrons|json|" in data:
+                rs = check_radicals(
+                    rs, data.pop("SEAMM|radical electrons|json|"), name=record
+                )
+            check_charge_and_spin(
+                atnos,
+                qs,
+                rs,
+                charge=data.get("SEAMM|net charge|int|"),
+                multiplicity=data.get("SEAMM|spin multiplicity|int|"),
+                name=record,
+            )
+            if "SEAMM|XYZ|json|" in data:
+                XYZ = check_xyz(
+                    [[x, y, z] for x, y, z in zip(Xs, Ys, Zs)],
+                    data.pop("SEAMM|XYZ|json|"),
+                    name=record,
+                    xyz_mismatch=xyz_mismatch,
+                    cell=data.get("SEAMM|cell|json|"),
+                )
+                Xs = [x for x, y, z in XYZ]
+                Ys = [y for x, y, z in XYZ]
+                Zs = [z for x, y, z in XYZ]
+            if "SEAMM|cell|json|" in data:
+                cell = data.pop("SEAMM|cell|json|")
+                if isinstance(cell, str):
+                    cell = json.loads(cell)
+
         Is = []
         Js = []
         BondOrders = []
@@ -611,6 +653,10 @@ class RDKitMixin:
 
         if atoms:
             self.clear()
+            if cell is not None:
+                self.periodicity = 3
+                self.cell.parameters = cell
+                self.coordinate_system = "fractional"
             try:
                 # The formal charges, as from_OBMol keeps them: analyses of an MD
                 # without fixed charges (an MLFF) find the ions from them
@@ -628,6 +674,9 @@ class RDKitMixin:
                         )
                     extra["radical_electrons"] = rs
                 ids = self.atoms.append(x=Xs, y=Ys, z=Zs, atno=atnos, **extra)
+                if self.periodicity != 0:
+                    xyz = [[x, y, z] for x, y, z in zip(Xs, Ys, Zs)]
+                    self.atoms.set_coordinates(xyz, fractionals=False)
             except Exception:
                 print("Xs=")
                 pprint.pp(Xs)
@@ -643,14 +692,13 @@ class RDKitMixin:
 
             if coordinates:
                 xyz = [[x, y, z] for x, y, z in zip(Xs, Ys, Zs)]
-                self.atoms.coordinates = xyz
+                self.atoms.set_coordinates(xyz, fractionals=False)
 
         if atoms or bonds:
             i = [ids[x] for x in Is]
             j = [ids[x] for x in Js]
             self.bonds.append(i=i, j=j, bondorder=BondOrders)
 
-        data = mol.GetPropsAsDict()
         if self.__class__.__name__ == "_Configuration":
             # Charge
             self.charge = int(Chem.GetFormalCharge(mol))
@@ -668,11 +716,6 @@ class RDKitMixin:
             if "SEAMM|spin multiplicity|int|" in data:
                 self.spin_multiplicity = int(data["SEAMM|spin multiplicity|int|"])
                 del data["SEAMM|spin multiplicity|int|"]
-
-            # Coordinates
-            if coordinates and "SEAMM|XYZ|json|" in data:
-                self.coordinates = json.loads(data["SEAMM|XYZ|json|"])
-                del data["SEAMM|XYZ|json|"]
 
             if "SEAMM|system name|str|" in data:
                 system_name = data["SEAMM|system name|str|"]
