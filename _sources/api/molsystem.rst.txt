@@ -164,6 +164,14 @@ molsystem.rdkit\_ module
    :show-inheritance:
    :undoc-members:
 
+molsystem.sdf\_consistency module
+---------------------------------
+
+.. automodule:: molsystem.sdf_consistency
+   :members:
+   :show-inheritance:
+   :undoc-members:
+
 molsystem.smiles module
 -----------------------
 

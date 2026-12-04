@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>molsystem.rdkit_ &#8212; MolSystem 2026.12.2 documentation</title>
+    <title>molsystem.rdkit_ &#8212; MolSystem 2026.12.4 documentation</title>
   
   
   
@@ -47,7 +47,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-PQXXTJ2');</script>
 <!-- End Google Tag Manager -->
 
-    <script src="../../_static/documentation_options.js?v=b19db33a"></script>
+    <script src="../../_static/documentation_options.js?v=de6ca7ee"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -61,7 +61,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.2" />
+  <meta name="docsearch:version" content="2026.12.4" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -504,6 +504,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     <span class="k">raise</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">seamm_util</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompactJSONEncoder</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.sdf_consistency</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_charge_and_spin</span><span class="p">,</span> <span class="n">check_radicals</span><span class="p">,</span> <span class="n">check_xyz</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.bonds</span><span class="w"> </span><span class="kn">import</span> <span class="n">dative_donor_acceptor</span><span class="p">,</span> <span class="n">DATIVE</span><span class="p">,</span> <span class="n">DATIVE_ORDERS</span>
 
@@ -1037,6 +1039,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <span class="n">atoms</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">coordinates</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
         <span class="n">bonds</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">xyz_mismatch</span><span class="o">=</span><span class="s2">"error"</span><span class="p">,</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Transform an RDKit molecule into the current object.</span>
 
@@ -1056,6 +1059,13 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 <span class="sd">        bonds : bool = True</span>
 <span class="sd">            Recreate the bonds from the RDKit molecule</span>
+
+<span class="sd">        xyz_mismatch : str = "error"</span>
+<span class="sd">            What to do if the coordinates in the SEAMM|XYZ|json| property differ</span>
+<span class="sd">            from the conformer's by more than molsystem.XYZ_TOLERANCE: "error"</span>
+<span class="sd">            raises SDFConsistencyError, "use property" or "use atom block" choose</span>
+<span class="sd">            one. A molecule from to_RDKMol whose conformer was then changed must</span>
+<span class="sd">            have that property cleared.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1095,6 +1105,38 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             <span class="n">Zs</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">atom_coords</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span>
             <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">atom_coords</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">atom_coords</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">atom_coords</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
+        <span class="n">data</span> <span class="o">=</span> <span class="n">mol</span><span class="o">.</span><span class="n">GetPropsAsDict</span><span class="p">()</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">mol</span><span class="o">.</span><span class="n">GetProp</span><span class="p">(</span><span class="s2">"_Name"</span><span class="p">)</span> <span class="k">if</span> <span class="n">mol</span><span class="o">.</span><span class="n">HasProp</span><span class="p">(</span><span class="s2">"_Name"</span><span class="p">)</span> <span class="k">else</span> <span class="s2">""</span>
+        <span class="n">cell</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"_Configuration"</span><span class="p">:</span>
+            <span class="k">if</span> <span class="s2">"SEAMM|radical electrons|json|"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
+                <span class="n">rs</span> <span class="o">=</span> <span class="n">check_radicals</span><span class="p">(</span>
+                    <span class="n">rs</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"SEAMM|radical electrons|json|"</span><span class="p">),</span> <span class="n">name</span><span class="o">=</span><span class="n">record</span>
+                <span class="p">)</span>
+            <span class="n">check_charge_and_spin</span><span class="p">(</span>
+                <span class="n">atnos</span><span class="p">,</span>
+                <span class="n">qs</span><span class="p">,</span>
+                <span class="n">rs</span><span class="p">,</span>
+                <span class="n">charge</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SEAMM|net charge|int|"</span><span class="p">),</span>
+                <span class="n">multiplicity</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SEAMM|spin multiplicity|int|"</span><span class="p">),</span>
+                <span class="n">name</span><span class="o">=</span><span class="n">record</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="s2">"SEAMM|XYZ|json|"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
+                <span class="n">XYZ</span> <span class="o">=</span> <span class="n">check_xyz</span><span class="p">(</span>
+                    <span class="p">[[</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">Xs</span><span class="p">,</span> <span class="n">Ys</span><span class="p">,</span> <span class="n">Zs</span><span class="p">)],</span>
+                    <span class="n">data</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"SEAMM|XYZ|json|"</span><span class="p">),</span>
+                    <span class="n">name</span><span class="o">=</span><span class="n">record</span><span class="p">,</span>
+                    <span class="n">xyz_mismatch</span><span class="o">=</span><span class="n">xyz_mismatch</span><span class="p">,</span>
+                    <span class="n">cell</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SEAMM|cell|json|"</span><span class="p">),</span>
+                <span class="p">)</span>
+                <span class="n">Xs</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="ow">in</span> <span class="n">XYZ</span><span class="p">]</span>
+                <span class="n">Ys</span> <span class="o">=</span> <span class="p">[</span><span class="n">y</span> <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="ow">in</span> <span class="n">XYZ</span><span class="p">]</span>
+                <span class="n">Zs</span> <span class="o">=</span> <span class="p">[</span><span class="n">z</span> <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="ow">in</span> <span class="n">XYZ</span><span class="p">]</span>
+            <span class="k">if</span> <span class="s2">"SEAMM|cell|json|"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
+                <span class="n">cell</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"SEAMM|cell|json|"</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">cell</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+                    <span class="n">cell</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">cell</span><span class="p">)</span>
+
         <span class="n">Is</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">Js</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">BondOrders</span> <span class="o">=</span> <span class="p">[]</span>
@@ -1118,6 +1160,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
         <span class="k">if</span> <span class="n">atoms</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">cell</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">periodicity</span> <span class="o">=</span> <span class="mi">3</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">cell</span><span class="o">.</span><span class="n">parameters</span> <span class="o">=</span> <span class="n">cell</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">coordinate_system</span> <span class="o">=</span> <span class="s2">"fractional"</span>
             <span class="k">try</span><span class="p">:</span>
                 <span class="c1"># The formal charges, as from_OBMol keeps them: analyses of an MD</span>
                 <span class="c1"># without fixed charges (an MLFF) find the ions from them</span>
@@ -1135,6 +1181,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                         <span class="p">)</span>
                     <span class="n">extra</span><span class="p">[</span><span class="s2">"radical_electrons"</span><span class="p">]</span> <span class="o">=</span> <span class="n">rs</span>
                 <span class="n">ids</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">Xs</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="n">Ys</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="n">Zs</span><span class="p">,</span> <span class="n">atno</span><span class="o">=</span><span class="n">atnos</span><span class="p">,</span> <span class="o">**</span><span class="n">extra</span><span class="p">)</span>
+                <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">periodicity</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+                    <span class="n">xyz</span> <span class="o">=</span> <span class="p">[[</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">Xs</span><span class="p">,</span> <span class="n">Ys</span><span class="p">,</span> <span class="n">Zs</span><span class="p">)]</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">set_coordinates</span><span class="p">(</span><span class="n">xyz</span><span class="p">,</span> <span class="n">fractionals</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
             <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
                 <span class="nb">print</span><span class="p">(</span><span class="s2">"Xs="</span><span class="p">)</span>
                 <span class="n">pprint</span><span class="o">.</span><span class="n">pp</span><span class="p">(</span><span class="n">Xs</span><span class="p">)</span>
@@ -1150,14 +1199,13 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
             <span class="k">if</span> <span class="n">coordinates</span><span class="p">:</span>
                 <span class="n">xyz</span> <span class="o">=</span> <span class="p">[[</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">Xs</span><span class="p">,</span> <span class="n">Ys</span><span class="p">,</span> <span class="n">Zs</span><span class="p">)]</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">coordinates</span> <span class="o">=</span> <span class="n">xyz</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">set_coordinates</span><span class="p">(</span><span class="n">xyz</span><span class="p">,</span> <span class="n">fractionals</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 
         <span class="k">if</span> <span class="n">atoms</span> <span class="ow">or</span> <span class="n">bonds</span><span class="p">:</span>
             <span class="n">i</span> <span class="o">=</span> <span class="p">[</span><span class="n">ids</span><span class="p">[</span><span class="n">x</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">Is</span><span class="p">]</span>
             <span class="n">j</span> <span class="o">=</span> <span class="p">[</span><span class="n">ids</span><span class="p">[</span><span class="n">x</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">Js</span><span class="p">]</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">bonds</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">i</span><span class="o">=</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="o">=</span><span class="n">j</span><span class="p">,</span> <span class="n">bondorder</span><span class="o">=</span><span class="n">BondOrders</span><span class="p">)</span>
 
-        <span class="n">data</span> <span class="o">=</span> <span class="n">mol</span><span class="o">.</span><span class="n">GetPropsAsDict</span><span class="p">()</span>
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"_Configuration"</span><span class="p">:</span>
             <span class="c1"># Charge</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">charge</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">Chem</span><span class="o">.</span><span class="n">GetFormalCharge</span><span class="p">(</span><span class="n">mol</span><span class="p">))</span>
@@ -1175,11 +1223,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             <span class="k">if</span> <span class="s2">"SEAMM|spin multiplicity|int|"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">spin_multiplicity</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"SEAMM|spin multiplicity|int|"</span><span class="p">])</span>
                 <span class="k">del</span> <span class="n">data</span><span class="p">[</span><span class="s2">"SEAMM|spin multiplicity|int|"</span><span class="p">]</span>
-
-            <span class="c1"># Coordinates</span>
-            <span class="k">if</span> <span class="n">coordinates</span> <span class="ow">and</span> <span class="s2">"SEAMM|XYZ|json|"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">coordinates</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"SEAMM|XYZ|json|"</span><span class="p">])</span>
-                <span class="k">del</span> <span class="n">data</span><span class="p">[</span><span class="s2">"SEAMM|XYZ|json|"</span><span class="p">]</span>
 
             <span class="k">if</span> <span class="s2">"SEAMM|system name|str|"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
                 <span class="n">system_name</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">"SEAMM|system name|str|"</span><span class="p">]</span>

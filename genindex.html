@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Index &#8212; MolSystem 2026.12.2 documentation</title>
+    <title>Index &#8212; MolSystem 2026.12.4 documentation</title>
   
   
   
@@ -47,7 +47,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-PQXXTJ2');</script>
 <!-- End Google Tag Manager -->
 
-    <script src="_static/documentation_options.js?v=b19db33a"></script>
+    <script src="_static/documentation_options.js?v=de6ca7ee"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -61,7 +61,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.2" />
+  <meta name="docsearch:version" content="2026.12.4" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -483,6 +483,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
  | <a href="#T"><strong>T</strong></a>
  | <a href="#U"><strong>U</strong></a>
  | <a href="#V"><strong>V</strong></a>
+ | <a href="#X"><strong>X</strong></a>
  
 </div>
 <h2 id="A">A</h2>
@@ -546,6 +547,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 </li>
       <li><a href="api/molsystem.html#molsystem.transform.TransformMixin.centroid">centroid() (molsystem.transform.TransformMixin method)</a>
 </li>
+      <li><a href="api/molsystem.html#molsystem.sdf_consistency.check_charge_and_spin">check_charge_and_spin() (in module molsystem.sdf_consistency)</a>
+</li>
       <li><a href="api/molsystem.html#molsystem.vsepr.check_contacts">check_contacts() (in module molsystem.vsepr)</a>
 </li>
       <li><a href="api/molsystem.html#molsystem.openeye.check_openeye_license">check_openeye_license() (in module molsystem.openeye)</a>
@@ -554,7 +557,11 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <li><a href="api/molsystem.html#molsystem.smiles.check_openeye_license">(in module molsystem.smiles)</a>
 </li>
       </ul></li>
+      <li><a href="api/molsystem.html#molsystem.sdf_consistency.check_radicals">check_radicals() (in module molsystem.sdf_consistency)</a>
+</li>
       <li><a href="api/molsystem.html#molsystem.user_tables.UserTables.check_writable">check_writable() (molsystem.user_tables.UserTables method)</a>
+</li>
+      <li><a href="api/molsystem.html#molsystem.sdf_consistency.check_xyz">check_xyz() (in module molsystem.sdf_consistency)</a>
 </li>
       <li><a href="api/molsystem.html#molsystem.topology.CHELATE_CENTER_MARGIN">CHELATE_CENTER_MARGIN (in module molsystem.topology)</a>
 </li>
@@ -570,12 +577,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 </li>
       <li><a href="api/molsystem.html#molsystem.user_tables.column_types">column_types (in module molsystem.user_tables)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/molsystem.html#molsystem.user_tables.UserTable.columns">columns (molsystem.user_tables.UserTable property)</a>
 </li>
       <li><a href="api/molsystem.html#molsystem.system_db.JobConnection.commit">commit() (molsystem.system_db.JobConnection method)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/molsystem.html#molsystem.system_db.JobConnection.commit_now">commit_now() (molsystem.system_db.JobConnection method)</a>
 </li>
       <li><a href="api/molsystem.html#molsystem.system_db.SystemDB.commit_transaction">commit_transaction() (molsystem.system_db.SystemDB method)</a>
@@ -882,6 +889,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 </li>
         <li><a href="api/molsystem.html#module-molsystem.rdkit_">molsystem.rdkit_</a>
 </li>
+        <li><a href="api/molsystem.html#module-molsystem.sdf_consistency">molsystem.sdf_consistency</a>
+</li>
         <li><a href="api/molsystem.html#module-molsystem.smiles">molsystem.smiles</a>
 </li>
         <li><a href="api/molsystem.html#module-molsystem.snapshot">molsystem.snapshot</a>
@@ -1064,6 +1073,13 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
       <ul>
         <li><a href="api/molsystem.html#module-molsystem.rdkit_">module</a>
+</li>
+      </ul></li>
+      <li>
+    molsystem.sdf_consistency
+
+      <ul>
+        <li><a href="api/molsystem.html#module-molsystem.sdf_consistency">module</a>
 </li>
       </ul></li>
       <li>
@@ -1321,6 +1337,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/molsystem.html#molsystem.system_db.JobConnection.savepoint_name">savepoint_name() (molsystem.system_db.JobConnection method)</a>
 </li>
+      <li><a href="api/molsystem.html#molsystem.sdf_consistency.sdf_set_coordinates">sdf_set_coordinates() (in module molsystem.sdf_consistency)</a>
+</li>
+      <li><a href="api/molsystem.html#molsystem.sdf_consistency.SDFConsistencyError">SDFConsistencyError</a>
+</li>
       <li><a href="api/molsystem.html#molsystem.user_tables.UserTable.set_cell">set_cell() (molsystem.user_tables.UserTable method)</a>
 </li>
       <li><a href="api/molsystem.html#molsystem.user_tables.UserTable.set_metadata">set_metadata() (molsystem.user_tables.UserTable method)</a>
@@ -1333,10 +1353,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 </li>
       <li><a href="api/molsystem.html#molsystem.smiles.SMILESMixin">SMILESMixin (class in molsystem.smiles)</a>
 </li>
-      <li><a href="api/molsystem.html#molsystem.snapshot.snapshot">snapshot() (in module molsystem.snapshot)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/molsystem.html#molsystem.snapshot.snapshot">snapshot() (in module molsystem.snapshot)</a>
+</li>
       <li><a href="api/molsystem.html#molsystem.user_tables.UserTable.sql_name">sql_name (molsystem.user_tables.UserTable property)</a>
 </li>
       <li><a href="api/molsystem.html#molsystem.vsepr.SQUARE_PLANAR">SQUARE_PLANAR (in module molsystem.vsepr)</a>
@@ -1446,6 +1466,18 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/molsystem.html#molsystem.cell.Cell.volume">volume (molsystem.cell.Cell property)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="X">X</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/molsystem.html#molsystem.sdf_consistency.XYZ_MISMATCH_CHOICES">XYZ_MISMATCH_CHOICES (in module molsystem.sdf_consistency)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/molsystem.html#molsystem.sdf_consistency.XYZ_TOLERANCE">XYZ_TOLERANCE (in module molsystem.sdf_consistency)</a>
 </li>
   </ul></td>
 </tr></table>

@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>History &#8212; MolSystem 2026.12.2 documentation</title>
+    <title>History &#8212; MolSystem 2026.12.4 documentation</title>
   
   
   
@@ -48,7 +48,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-PQXXTJ2');</script>
 <!-- End Google Tag Manager -->
 
-    <script src="_static/documentation_options.js?v=b19db33a"></script>
+    <script src="_static/documentation_options.js?v=de6ca7ee"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -63,7 +63,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.2" />
+  <meta name="docsearch:version" content="2026.12.4" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -506,6 +506,34 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <section id="history">
 <h1>History<a class="headerlink" href="#history" title="Link to this heading">#</a></h1>
 <dl class="simple">
+<dt>2026.12.4 – SDF files: the SEAMM data items must agree with the atom block</dt><dd><ul class="simple">
+<li><p>Reading an SDF file (from_sdf, from_sdf_text, from_OBMol and from_RDKMol) now
+refuses a record whose <code class="docutils literal notranslate"><span class="pre">SEAMM|XYZ|json|</span></code> coordinates differ from its atom block
+by more than <code class="docutils literal notranslate"><span class="pre">molsystem.XYZ_TOLERANCE</span></code> (1e-3 Å), with SDFConsistencyError
+naming the record, the atom and the largest deviation. Before, the data item
+silently replaced the atom block, so a file whose atom block had been edited
+was read with its old structure (a job ran from the wrong geometry). Periodic
+records are compared modulo the lattice vectors. <code class="docutils literal notranslate"><span class="pre">xyz_mismatch=&quot;use</span> <span class="pre">atom</span>
+<span class="pre">block&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;use</span> <span class="pre">property&quot;</span></code> explicitly chooses one.</p></li>
+<li><p>A net charge that disagrees with the formal charges in the atom block, a spin
+multiplicity impossible for the number of electrons or for the radical
+electrons, or radical electrons that disagree with the atom block, give a
+warning; the SEAMM values are used as before. Only what the file states is
+compared: an ion without formal charges, or an atom with three or more radical
+electrons (which MDL files cannot hold), is not a mismatch.</p></li>
+<li><p>The RDKit reader now also takes the radical electrons and the cell from their
+SEAMM data items, as the Open Babel reader does.</p></li>
+<li><p>New <code class="docutils literal notranslate"><span class="pre">molsystem.sdf_set_coordinates(text,</span> <span class="pre">coordinates,</span> <span class="pre">record=0)</span></code> changes the
+coordinates of a record in the atom block and <code class="docutils literal notranslate"><span class="pre">SEAMM|XYZ|json|</span></code> together;
+use it rather than editing the atom block of a file written by SEAMM.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">from_inchi</span></code> now keeps its rotation to the standard orientation, which the
+stale coordinates had undone.</p></li>
+<li><p>A molecule from to_OBMol or to_RDKMol whose atoms are then moved is refused by
+from_OBMol or from_RDKMol: delete its <code class="docutils literal notranslate"><span class="pre">SEAMM|XYZ|json|</span></code> first, or use
+coordinates_from_OBMol / coordinates_from_RDKMol.</p></li>
+<li><p>Every SDF file of pm8-data (1,934) reads as before, with no warnings.</p></li>
+</ul>
+</dd>
 <dt>2026.12.2 – Bugfix: neutral hypervalent halogens are written as neutral</dt><dd><ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">to_smiles</span></code> (through <code class="docutils literal notranslate"><span class="pre">to_RDKMol</span></code>) wrote a neutral BrF3 as <code class="docutils literal notranslate"><span class="pre">F[Br+](F)F</span></code>, charge
 +1, and likewise BrF5, ClF3, ClF5 and ClF2: RDKit allows Cl and Br only valence

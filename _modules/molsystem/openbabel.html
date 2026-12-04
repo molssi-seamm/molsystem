@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>molsystem.openbabel &#8212; MolSystem 2026.12.2 documentation</title>
+    <title>molsystem.openbabel &#8212; MolSystem 2026.12.4 documentation</title>
   
   
   
@@ -47,7 +47,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-PQXXTJ2');</script>
 <!-- End Google Tag Manager -->
 
-    <script src="../../_static/documentation_options.js?v=b19db33a"></script>
+    <script src="../../_static/documentation_options.js?v=de6ca7ee"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -61,7 +61,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.2" />
+  <meta name="docsearch:version" content="2026.12.4" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -507,6 +507,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">seamm_util</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompactJSONEncoder</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">.sdf_consistency</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_charge_and_spin</span><span class="p">,</span> <span class="n">check_radicals</span><span class="p">,</span> <span class="n">check_xyz</span>
+
 <span class="kn">from</span><span class="w"> </span><span class="nn">.bonds</span><span class="w"> </span><span class="kn">import</span> <span class="n">dative_donor_acceptor</span><span class="p">,</span> <span class="n">DATIVE</span>
 
 <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
@@ -741,7 +743,13 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <div class="viewcode-block" id="OpenBabelMixin.from_OBMol">
 <a class="viewcode-back" href="../../api/molsystem.html#molsystem.openbabel.OpenBabelMixin.from_OBMol">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">from_OBMol</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span> <span class="n">ob_mol</span><span class="p">,</span> <span class="n">properties</span><span class="o">=</span><span class="s2">"all"</span><span class="p">,</span> <span class="n">atoms</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">coordinates</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">bonds</span><span class="o">=</span><span class="kc">True</span>
+        <span class="bp">self</span><span class="p">,</span>
+        <span class="n">ob_mol</span><span class="p">,</span>
+        <span class="n">properties</span><span class="o">=</span><span class="s2">"all"</span><span class="p">,</span>
+        <span class="n">atoms</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">coordinates</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">bonds</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+        <span class="n">xyz_mismatch</span><span class="o">=</span><span class="s2">"error"</span><span class="p">,</span>
     <span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Transform an Open Babel molecule into the current object.</span>
 
@@ -762,12 +770,20 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <span class="sd">        bonds : bool = True</span>
 <span class="sd">            Recreate the bonds from the RDKit molecule</span>
 
+<span class="sd">        xyz_mismatch : str = "error"</span>
+<span class="sd">            What to do if the coordinates in the SEAMM|XYZ|json| data item differ</span>
+<span class="sd">            from the molecule's (the atom block of an SDF file) by more than</span>
+<span class="sd">            molsystem.XYZ_TOLERANCE: "error" raises SDFConsistencyError, "use</span>
+<span class="sd">            property" or "use atom block" choose one. A molecule from to_OBMol</span>
+<span class="sd">            whose atoms were then moved must have that data item deleted.</span>
+
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
 <span class="sd">        (str, str) : system_name, configuration_name</span>
 <span class="sd">        """</span>
         <span class="n">system_name</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="n">configuration_name</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="n">record</span> <span class="o">=</span> <span class="n">ob_mol</span><span class="o">.</span><span class="n">GetTitle</span><span class="p">()</span>
 
         <span class="n">atnos</span> <span class="o">=</span> <span class="p">[]</span>
         <span class="n">Xs</span> <span class="o">=</span> <span class="p">[]</span>
@@ -830,6 +846,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="vm">__class__</span><span class="o">.</span><span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"_Configuration"</span><span class="p">:</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">charge</span> <span class="o">=</span> <span class="n">ob_mol</span><span class="o">.</span><span class="n">GetTotalCharge</span><span class="p">()</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">spin_multiplicity</span> <span class="o">=</span> <span class="n">ob_mol</span><span class="o">.</span><span class="n">GetTotalSpinMultiplicity</span><span class="p">()</span>
+            <span class="n">stored_charge</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SEAMM|net charge|int|"</span><span class="p">)</span>
+            <span class="n">stored_multiplicity</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SEAMM|spin multiplicity|int|"</span><span class="p">)</span>
             <span class="k">if</span> <span class="s2">"SEAMM|net charge|int|"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">charge</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"SEAMM|net charge|int|"</span><span class="p">])</span>
                 <span class="k">del</span> <span class="n">data</span><span class="p">[</span><span class="s2">"SEAMM|net charge|int|"</span><span class="p">]</span>
@@ -837,12 +855,26 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                 <span class="bp">self</span><span class="o">.</span><span class="n">spin_multiplicity</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"SEAMM|spin multiplicity|int|"</span><span class="p">])</span>
                 <span class="k">del</span> <span class="n">data</span><span class="p">[</span><span class="s2">"SEAMM|spin multiplicity|int|"</span><span class="p">]</span>
             <span class="k">if</span> <span class="s2">"SEAMM|radical electrons|json|"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
-                <span class="n">stored</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"SEAMM|radical electrons|json|"</span><span class="p">])</span>
-                <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">stored</span><span class="p">)</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">rs</span><span class="p">):</span>
-                    <span class="n">rs</span> <span class="o">=</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">stored</span><span class="p">]</span>
+                <span class="n">rs</span> <span class="o">=</span> <span class="n">check_radicals</span><span class="p">(</span>
+                    <span class="n">rs</span><span class="p">,</span> <span class="n">data</span><span class="p">[</span><span class="s2">"SEAMM|radical electrons|json|"</span><span class="p">],</span> <span class="n">name</span><span class="o">=</span><span class="n">record</span>
+                <span class="p">)</span>
                 <span class="k">del</span> <span class="n">data</span><span class="p">[</span><span class="s2">"SEAMM|radical electrons|json|"</span><span class="p">]</span>
+            <span class="n">check_charge_and_spin</span><span class="p">(</span>
+                <span class="n">atnos</span><span class="p">,</span>
+                <span class="n">qs</span><span class="p">,</span>
+                <span class="n">rs</span><span class="p">,</span>
+                <span class="n">charge</span><span class="o">=</span><span class="n">stored_charge</span><span class="p">,</span>
+                <span class="n">multiplicity</span><span class="o">=</span><span class="n">stored_multiplicity</span><span class="p">,</span>
+                <span class="n">name</span><span class="o">=</span><span class="n">record</span><span class="p">,</span>
+            <span class="p">)</span>
             <span class="k">if</span> <span class="s2">"SEAMM|XYZ|json|"</span> <span class="ow">in</span> <span class="n">data</span><span class="p">:</span>
-                <span class="n">XYZ</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"SEAMM|XYZ|json|"</span><span class="p">])</span>
+                <span class="n">XYZ</span> <span class="o">=</span> <span class="n">check_xyz</span><span class="p">(</span>
+                    <span class="p">[[</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">Xs</span><span class="p">,</span> <span class="n">Ys</span><span class="p">,</span> <span class="n">Zs</span><span class="p">)],</span>
+                    <span class="n">data</span><span class="p">[</span><span class="s2">"SEAMM|XYZ|json|"</span><span class="p">],</span>
+                    <span class="n">name</span><span class="o">=</span><span class="n">record</span><span class="p">,</span>
+                    <span class="n">xyz_mismatch</span><span class="o">=</span><span class="n">xyz_mismatch</span><span class="p">,</span>
+                    <span class="n">cell</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SEAMM|cell|json|"</span><span class="p">),</span>
+                <span class="p">)</span>
                 <span class="n">Xs</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="ow">in</span> <span class="n">XYZ</span><span class="p">]</span>
                 <span class="n">Ys</span> <span class="o">=</span> <span class="p">[</span><span class="n">y</span> <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="ow">in</span> <span class="n">XYZ</span><span class="p">]</span>
                 <span class="n">Zs</span> <span class="o">=</span> <span class="p">[</span><span class="n">z</span> <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span> <span class="ow">in</span> <span class="n">XYZ</span><span class="p">]</span>
@@ -974,7 +1006,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 <div class="viewcode-block" id="OpenBabelMixin.from_sdf_text">
 <a class="viewcode-back" href="../../api/molsystem.html#molsystem.openbabel.OpenBabelMixin.from_sdf_text">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">from_sdf_text</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">properties</span><span class="o">=</span><span class="s2">"all"</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">from_sdf_text</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="n">properties</span><span class="o">=</span><span class="s2">"all"</span><span class="p">,</span> <span class="n">xyz_mismatch</span><span class="o">=</span><span class="s2">"error"</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Get the text of an SDF file for the configuration.</span>
 
 <span class="sd">        Parameters</span>
@@ -984,6 +1016,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 <span class="sd">        properties : str = "all"</span>
 <span class="sd">            Whether to include all properties or none</span>
+
+<span class="sd">        xyz_mismatch : str = "error"</span>
+<span class="sd">            If the SEAMM|XYZ|json| data item disagrees with the atom block: "error",</span>
+<span class="sd">            "use property" or "use atom block". See from_OBMol.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -996,7 +1032,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <span class="n">obConversion</span><span class="o">.</span><span class="n">ReadString</span><span class="p">(</span><span class="n">obMol</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">_restore_text_values</span><span class="p">(</span><span class="n">obMol</span><span class="p">,</span> <span class="n">text</span><span class="p">)</span>
 
-        <span class="n">sysname</span><span class="p">,</span> <span class="n">confname</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">from_OBMol</span><span class="p">(</span><span class="n">obMol</span><span class="p">,</span> <span class="n">properties</span><span class="o">=</span><span class="n">properties</span><span class="p">)</span>
+        <span class="n">sysname</span><span class="p">,</span> <span class="n">confname</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">from_OBMol</span><span class="p">(</span>
+            <span class="n">obMol</span><span class="p">,</span> <span class="n">properties</span><span class="o">=</span><span class="n">properties</span><span class="p">,</span> <span class="n">xyz_mismatch</span><span class="o">=</span><span class="n">xyz_mismatch</span>
+        <span class="p">)</span>
 
         <span class="k">if</span> <span class="n">sysname</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">confname</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
             <span class="c1"># See if the system and configuration names are encoded in the tit</span>
@@ -1057,13 +1095,17 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 <div class="viewcode-block" id="OpenBabelMixin.from_sdf">
 <a class="viewcode-back" href="../../api/molsystem.html#molsystem.openbabel.OpenBabelMixin.from_sdf">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">from_sdf</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">from_sdf</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">xyz_mismatch</span><span class="o">=</span><span class="s2">"error"</span><span class="p">):</span>
 <span class="w">        </span><span class="sd">"""Directly read an SDF file for the configuration.</span>
 
 <span class="sd">        Parameters</span>
 <span class="sd">        ----------</span>
 <span class="sd">        path : pathlib.Path or str</span>
 <span class="sd">            The path or name of the file to write.</span>
+
+<span class="sd">        xyz_mismatch : str = "error"</span>
+<span class="sd">            If the SEAMM|XYZ|json| data item disagrees with the atom block: "error",</span>
+<span class="sd">            "use property" or "use atom block". See from_OBMol.</span>
 
 <span class="sd">        Returns</span>
 <span class="sd">        -------</span>
@@ -1073,7 +1115,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <span class="n">path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
         <span class="n">text</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span>
 
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">from_sdf_text</span><span class="p">(</span><span class="n">text</span><span class="p">)</span></div>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">from_sdf_text</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">xyz_mismatch</span><span class="o">=</span><span class="n">xyz_mismatch</span><span class="p">)</span></div>
 
 
 <div class="viewcode-block" id="OpenBabelMixin.to_sdf_text">
