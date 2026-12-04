@@ -1,7 +1,7 @@
 =======
 History
 =======
-2026.12.3 -- SDF files: the SEAMM data items must agree with the atom block
+2026.12.4 -- SDF files: the SEAMM data items must agree with the atom block
     * Reading an SDF file (from_sdf, from_sdf_text, from_OBMol and from_RDKMol) now
       refuses a record whose ``SEAMM|XYZ|json|`` coordinates differ from its atom block
       by more than ``molsystem.XYZ_TOLERANCE`` (1e-3 Å), with SDFConsistencyError
