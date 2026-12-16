@@ -128,7 +128,35 @@ import collections
 import logging
 import time
 
+from .elements import symbol_to_atno
+
 logger = logging.getLogger(__name__)
+
+
+def _element(line):
+    """The element of an ATOM or HETATM record.
+
+    The element is in columns 77-78, right-justified, possibly in capitals, e.g.
+    'FE'. Column 76 belongs to the segment identifier (73-76), which some writers
+    fill, e.g. Packmol.jl's 'X': reading columns 76-78 gave 'X n' for nitrogen.
+    Without an element, as in older files, it is taken from the atom name (columns
+    13-16), where the element is right-justified in 13-14: ' CA ' is a carbon,
+    'CA  ' calcium.
+    """
+    symbol = line[76:78].strip().capitalize()
+    if symbol in symbol_to_atno:
+        return symbol
+    name = line[12:16]
+    if name[0].isalpha():
+        symbol = name[0:2].strip().capitalize()
+        if symbol in symbol_to_atno:
+            return symbol
+        symbol = name[0].upper()
+    else:
+        symbol = name[1].upper()
+    if symbol in symbol_to_atno:
+        return symbol
+    raise ValueError(f"Cannot tell the element of this line of a PDB file:\n{line}")
 
 
 class PDBMixin:
@@ -394,8 +422,7 @@ class PDBMixin:
                 tmp = line[60:66].strip()
                 tempfactor = 0.0 if tmp == "" else float(tmp)
 
-                # Symbol maybe fully capitalized e.g. 'FE', so need to fix
-                symbol = line[75:78].strip().capitalize()
+                symbol = _element(line)
                 # tmp = line[78:80].strip()
                 # charge = 0.0 if tmp == '' else float(tmp)  # noqa: F841
 

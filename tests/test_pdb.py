@@ -237,3 +237,46 @@ def test_from_to(configuration):
                 print(f"{i:3} {old}\n    {new}")
 
     assert tmp_text == heme
+
+
+# Columns    1         2         3         4         5         6         7
+#   1234567890123456789012345678901234567890123456789012345678901234567890123456789
+PACKMOL_JL = """\
+HEADER
+ATOM      1  N   UNK A   1      73.254  31.162  23.652  1.00  0.00         X N
+ATOM      2  C   UNK A   1      72.482  30.803  24.883  1.00  0.00         X C
+ATOM      3  O   UNK B   1      10.000  10.000  10.000  1.00  0.00         X O
+ATOM      4  H   UNK B   1      10.957  10.000  10.000  1.00  0.00         X H
+ATOM      5  Cl  UNK C  22      60.122  57.799  59.384  1.00  0.00         XCl
+END
+"""
+
+
+def test_from_pdb_text_segment_id(configuration):
+    """Packmol.jl writes the segment id 'X' in column 76, next to the element."""
+    configuration.from_pdb_text(PACKMOL_JL)
+    assert configuration.atoms.symbols == ["N", "C", "O", "H", "Cl"]
+
+
+def test_from_pdb_text_element_and_charge(configuration):
+    """Packmol (Fortran) writes the element in capitals with the charge: 'CL-1'."""
+    text = (
+        "ATOM  23591 Cl   UNK B  22      28.797  18.692  19.411  1.00  0.00"
+        "          CL-1\n"
+        "ATOM  23592 FE   UNK B  23      20.000  18.692  19.411  1.00  0.00"
+        "          FE  \nEND\n"
+    )
+    configuration.from_pdb_text(text)
+    assert configuration.atoms.symbols == ["Cl", "Fe"]
+
+
+def test_from_pdb_text_element_from_the_name(configuration):
+    """Without the element columns, the element comes from the atom name."""
+    text = (
+        "ATOM      1  CA  ALA A   1       1.000   1.000   1.000  1.00  0.00\n"
+        "HETATM    2 CA    CA A   2       5.000   1.000   1.000  1.00  0.00\n"
+        "ATOM      3  N   ALA A   1       2.000   1.000   1.000\n"
+        "END\n"
+    )
+    configuration.from_pdb_text(text)
+    assert configuration.atoms.symbols == ["C", "Ca", "N"]

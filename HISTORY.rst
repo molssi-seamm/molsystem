@@ -1,7 +1,12 @@
 =======
 History
 =======
-2026.12.16 -- Choosing reference energies, forces and stress from one model
+2026.12.16 -- Reference energies, forces and stress from one model; PDB elements
+    * Bugfix: reading a PDB file took the element from columns 76-78 rather than
+      77-78, so a segment identifier in column 76 became part of it: Packmol.jl's
+      'X' gave 'X n' for nitrogen, and the Packmol step could not read back its
+      boxes (jobs of 45,000-100,000 atoms). Without element columns, the element now
+      comes from the atom name.
     * New ``configuration.properties.reference(model=None, energy=None)`` gives the
       properties to use as the reference energy, gradients and stress, always from
       the same code and model, so reference data (e.g. an extended XYZ file for
