@@ -1,6 +1,17 @@
 =======
 History
 =======
+2026.12.16 -- Choosing reference energies, forces and stress from one model
+    * New ``configuration.properties.reference(model=None, energy=None)`` gives the
+      properties to use as the reference energy, gradients and stress, always from
+      the same code and model, so reference data (e.g. an extended XYZ file for
+      training) never mixes models. The energy is the first kind stored of DfE0,
+      enthalpy of formation, potential energy, E, total energy and energy; from
+      several models, the one stored last. Statistics such as ', stderr' are never
+      used. ``model`` and ``energy`` choose explicitly.
+    * New ``configuration.properties.stored_order(names)`` and ``latest(names)``: the
+      order in which properties were first stored for a configuration.
+
 2026.12.4 -- SDF files: the SEAMM data items must agree with the atom block
     * Reading an SDF file (from_sdf, from_sdf_text, from_OBMol and from_RDKMol) now
       refuses a record whose ``SEAMM|XYZ|json|`` coordinates differ from its atom block

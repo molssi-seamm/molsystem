@@ -31,6 +31,10 @@ from .bonds import (  # noqa: F401
     dative_donor_acceptor,
 )
 from .properties import standard_properties, add_properties_from_file  # noqa: F401
+from .configuration_properties import (  # noqa: F401
+    REFERENCE_ENERGIES,
+    split_property_name,
+)
 from .openbabel import openbabel_version, openbabel_citations  # noqa: F401
 from .align import RMSD  # noqa: F401
 from .transform import (  # noqa: F401

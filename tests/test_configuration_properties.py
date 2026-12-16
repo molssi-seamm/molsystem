@@ -98,3 +98,85 @@ def test_list_property_ids(AceticAcid):
     assert (
         sorted(properties.list(as_ids=True, include_system_properties=True))
     ) == sorted(all_configuration_properties + all_system_properties)
+
+
+def _add(properties, name, value, _type="float", units="E_h"):
+    properties.add(name, _type=_type, units=units, noerror=True)
+    properties.put(name, value)
+
+
+def test_reference_pairs_energy_gradients_and_stress(configuration):
+    """Energy, gradients and stress come from one model: the one stored last."""
+    p = configuration.properties
+    V = "ORCA#DFT@WB97M-V/def2-TZVPD"
+    D4 = "ORCA#DFT@WB97M-D4/def2-TZVPD"
+    _add(p, f"total energy#{V}", -1.0)
+    _add(p, f"gradients#{V}", [[0.0, 0.0, 1.0]], _type="json", units="E_h/Å")
+    # The D4 gradients are defined first, the energy second
+    _add(p, f"gradients#{D4}", [[0.0, 0.0, 2.0]], _type="json", units="E_h/Å")
+    _add(p, f"total energy#{D4}", -2.0)
+
+    reference = p.reference()
+    assert reference["energy"] == f"total energy#{D4}"
+    assert reference["energy kind"] == "total energy"
+    assert reference["gradients"] == f"gradients#{D4}"
+    assert reference["stress"] is None
+    assert reference["model"] == D4
+    assert reference["models"] == sorted([V, D4])
+
+    reference = p.reference(model=V)
+    assert reference["energy"] == f"total energy#{V}"
+    assert reference["gradients"] == f"gradients#{V}"
+
+    # The model alone, without the code
+    reference = p.reference(model="DFT@WB97M-V/def2-TZVPD")
+    assert reference["energy"] == f"total energy#{V}"
+
+    reference = p.reference(model="ORCA#nothing")
+    assert reference["energy"] is None and reference["model"] is None
+
+
+def test_reference_never_mixes_models(configuration):
+    """Gradients only from another model are not used."""
+    p = configuration.properties
+    _add(p, "total energy#ORCA#A", -1.0)
+    _add(p, "gradients#ORCA#B", [[0.0, 0.0, 1.0]], _type="json", units="E_h/Å")
+    reference = p.reference()
+    assert reference["energy"] == "total energy#ORCA#A"
+    assert reference["gradients"] is None
+
+
+def test_reference_energy_kinds(configuration):
+    """DfE0 is preferred, unless a kind is asked for; statistics are never used."""
+    p = configuration.properties
+    _add(p, "potential energy, stderr#LAMMPS#ff", 0.1, units="kJ/mol")
+    _add(p, "total energy#ORCA#A", -1.0)
+    _add(p, "DfE0#ORCA#A", 10.0, units="kJ/mol")
+    _add(p, "energy gap#ORCA#A", 0.3)
+
+    assert p.reference()["energy"] == "DfE0#ORCA#A"
+    reference = p.reference(energy="total energy")
+    assert reference["energy"] == "total energy#ORCA#A"
+    assert reference["energy kind"] == "total energy"
+    assert p.reference(energy="potential energy")["energy"] is None
+
+
+def test_reference_order_is_first_stored(configuration):
+    """Storing a value again keeps its place: the order is when first stored."""
+    p = configuration.properties
+    _add(p, "total energy#ORCA#A", -1.0)
+    _add(p, "total energy#ORCA#B", -2.0)
+    p.put("total energy#ORCA#A", -1.5)
+    assert p.latest(["total energy#ORCA#A", "total energy#ORCA#B"]) == (
+        "total energy#ORCA#B"
+    )
+    assert p.latest([]) is None
+
+
+def test_reference_without_energy(configuration):
+    p = configuration.properties
+    _add(p, "gradients#ORCA#A", [[0.0, 0.0, 1.0]], _type="json", units="E_h/Å")
+    reference = p.reference()
+    assert reference["energy"] is None
+    assert reference["gradients"] == "gradients#ORCA#A"
+    assert reference["model"] == "ORCA#A"
