@@ -1,6 +1,22 @@
 =======
 History
 =======
+2026.12.16 -- Reference energies, forces and stress from one model; PDB elements
+    * Bugfix: reading a PDB file took the element from columns 76-78 rather than
+      77-78, so a segment identifier in column 76 became part of it: Packmol.jl's
+      'X' gave 'X n' for nitrogen, and the Packmol step could not read back its
+      boxes (jobs of 45,000-100,000 atoms). Without element columns, the element now
+      comes from the atom name.
+    * New ``configuration.properties.reference(model=None, energy=None)`` gives the
+      properties to use as the reference energy, gradients and stress, always from
+      the same code and model, so reference data (e.g. an extended XYZ file for
+      training) never mixes models. The energy is the first kind stored of DfE0,
+      enthalpy of formation, potential energy, E, total energy and energy; from
+      several models, the one stored last. Statistics such as ', stderr' are never
+      used. ``model`` and ``energy`` choose explicitly.
+    * New ``configuration.properties.stored_order(names)`` and ``latest(names)``: the
+      order in which properties were first stored for a configuration.
+
 2026.12.4 -- SDF files: the SEAMM data items must agree with the atom block
     * Reading an SDF file (from_sdf, from_sdf_text, from_OBMol and from_RDKMol) now
       refuses a record whose ``SEAMM|XYZ|json|`` coordinates differ from its atom block
