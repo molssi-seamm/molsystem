@@ -1,6 +1,22 @@
 =======
 History
 =======
+2026.12.19 -- Bugfix: RMSD of a system of many molecules used all the memory
+    * The RMSD with symmetry (used after optimizations and minimizations by the
+      LAMMPS, MOPAC, DFTB+, Psi4, TorchANI and QuickMin steps, and by Conformer
+      Search) listed every way the structure maps onto itself. For a system of many
+      identical molecules that is every swap of the molecules: RDKit keeps up to a
+      million maps of all the atoms, so a box of 16,667 waters (50,001 atoms) took
+      about 490 GB after a LAMMPS minimization and was killed. Symmetry is now used
+      only for a single molecule; for several molecules the atoms are compared in
+      order, which is exact for an optimization. The number of maps is also capped
+      at about 40 million atoms x maps (~1 GB), and the atoms in order are used if
+      they fit better than the maps listed. The 50,001-atom case now takes 0.02 s
+      and ~200 MB.
+    * Aligning the atoms in order is computed with numpy: RDKit's alignment crashed
+      (stack overflow) for more than about 45,000 atoms.
+    * The result of RMSD() says whether symmetry was used ("symmetry").
+
 2026.12.16 -- Reference energies, forces and stress from one model; PDB elements
     * Bugfix: reading a PDB file took the element from columns 76-78 rather than
       77-78, so a segment identifier in column 76 became part of it: Packmol.jl's
