@@ -27,6 +27,63 @@ except ModuleNotFoundError:
 
 logger = logging.getLogger(__name__)
 
+#: Symmetry-aware RMSD lists the ways the structure maps onto itself. RDKit keeps
+#: each as a map of all the atoms, about 26 bytes per atom per map, so the number
+#: of maps is capped at about this many atoms x maps (~1 GB).
+MAX_ATOM_MATCHES = 40_000_000
+#: RDKit's own cap on the number of maps
+RDKIT_MAX_MATCHES = 1_000_000
+
+
+def _max_matches(n_atoms):
+    """How many symmetry maps RDKit may list for a structure of n_atoms."""
+    return max(1, min(RDKIT_MAX_MATCHES, MAX_ATOM_MATCHES // max(1, n_atoms)))
+
+
+def _align_in_order(structure, reference):
+    """The RMSD and 4x4 transform aligning ``structure`` onto ``reference``, atom i
+    onto atom i, as RDKit's ``GetAlignmentTransform`` gives them.
+
+    Computed here with numpy (the Kabsch method), since RDKit's overflows the
+    stack for structures of more than about 45,000 atoms.
+    """
+    P = structure.GetConformer(0).GetPositions()
+    Q = reference.GetConformer(0).GetPositions()
+    if P.shape != Q.shape:
+        raise ValueError(
+            f"The structures have different numbers of atoms: {len(P)} and {len(Q)}"
+        )
+    p0 = P.mean(axis=0)
+    q0 = Q.mean(axis=0)
+    H = (P - p0).T @ (Q - q0)
+    U, _, Vt = np.linalg.svd(H)
+    d = np.sign(np.linalg.det(Vt.T @ U.T))
+    R = Vt.T @ np.diag([1.0, 1.0, d]) @ U.T
+    moved = (P - p0) @ R.T + q0
+    rmsd = float(np.sqrt(((moved - Q) ** 2).sum(axis=1).mean()))
+    transform = np.identity(4)
+    transform[:3, :3] = R
+    transform[:3, 3] = q0 - R @ p0
+    return rmsd, transform
+
+
+def _n_fragments_ob(mol):
+    """The number of separate molecules (connected pieces) in an OBMol."""
+    parent = list(range(mol.NumAtoms()))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for bond in ob.OBMolBondIter(mol):
+        i = find(bond.GetBeginAtomIdx() - 1)
+        j = find(bond.GetEndAtomIdx() - 1)
+        if i != j:
+            parent[i] = j
+    return len({find(i) for i in range(mol.NumAtoms())})
+
 
 def RMSD(
     structure,
@@ -51,9 +108,12 @@ def RMSD(
         Whether to include hydrogen atoms in the RMSD
 
     symmetry : bool = False
-        Whether to detect symmetric flips. Note this requires a lot of memory for
-        larger systems. Only atoms equivalent by the molecule's graph are swapped;
-        the two O atoms of an acid group (COOH) are not, so rotamers of it differ.
+        Whether to detect symmetric flips. Only atoms equivalent by the molecule's
+        graph are swapped; the two O atoms of an acid group (COOH) are not, so
+        rotamers of it differ. Only used for a single molecule: in a structure of
+        several molecules the atoms are compared in order, since swapping whole
+        identical molecules is not a symmetric flip, and listing those swaps takes
+        memory without bound (a box of 16,667 waters took ~490 GB).
 
     symmetrize_terminal_groups : bool = False
         RDKit's option to also treat the terminal atoms of conjugated groups as
@@ -72,6 +132,7 @@ def RMSD(
         RMSD: The RMS between the structure and the reference.
         maximum displacement: The maximum displacement of any atom.
         displaced atom: The index of the atom with the maximum displacement.
+        symmetry: Whether symmetric flips were used.
     """
     from .configuration import _Configuration
 
@@ -204,9 +265,12 @@ def RDK_RMSD(
         Whether to include hydrogen atoms in the RMSD
 
     symmetry : bool = False
-        Whether to detect symmetric flips. Note this requires a lot of memory for
-        larger systems. Only atoms equivalent by the molecule's graph are swapped;
-        the two O atoms of an acid group (COOH) are not, so rotamers of it differ.
+        Whether to detect symmetric flips. Only atoms equivalent by the molecule's
+        graph are swapped; the two O atoms of an acid group (COOH) are not, so
+        rotamers of it differ. Only used for a single molecule: in a structure of
+        several molecules the atoms are compared in order, since swapping whole
+        identical molecules is not a symmetric flip, and listing those swaps takes
+        memory without bound (a box of 16,667 waters took ~490 GB).
 
     symmetrize_terminal_groups : bool = False
         RDKit's option to also treat the terminal atoms of conjugated groups as
@@ -228,16 +292,28 @@ def RDK_RMSD(
         structure = rdmolops.RemoveHs(structure)
         reference = rdmolops.RemoveHs(reference)
 
+    if symmetry and len(Chem.GetMolFrags(structure)) > 1:
+        # Several molecules: compare the atoms in order (see the docstring)
+        symmetry = False
+
     if symmetry:
         # RDKit by default treats the terminal atoms of conjugated groups as
         # equivalent: the two O of a COOH once its H is removed, so two rotamers
         # of an acid group look the same (0.10 vs 0.95 A for an Ala-Ala pair).
         # By default only true symmetry is used here.
+        max_matches = _max_matches(structure.GetNumAtoms())
         rmsd, transform, atom_map = rdMolAlign.GetBestAlignmentTransform(
             structure,
             reference,
+            maxMatches=max_matches,
             symmetrizeConjugatedTerminalGroups=symmetrize_terminal_groups,
         )
+        if max_matches < RDKIT_MAX_MATCHES:
+            # The maps listed may not include the atoms in order, which may be best
+            plain, plain_transform = _align_in_order(structure, reference)
+            if plain < rmsd:
+                rmsd, transform = plain, plain_transform
+                atom_map = [(i, i) for i in range(structure.GetNumAtoms())]
         AllChem.TransformMol(structure, transform)
 
         max_displacement = -1.0
@@ -250,23 +326,21 @@ def RDK_RMSD(
                 max_displacement = float(dist)
                 displaced_atom = at1
     else:
-        rmsd, transform = rdMolAlign.GetAlignmentTransform(structure, reference)
+        rmsd, transform = _align_in_order(structure, reference)
         AllChem.TransformMol(structure, transform)
 
-        max_displacement = 0.0
-        displaced_atom = None
         XYZ1 = structure.GetConformer(0).GetPositions()
         XYZ2 = reference.GetConformer(0).GetPositions()
-        for count, XYZ1_XYZ2 in enumerate(zip(XYZ1, XYZ2)):
-            XYZ1, XYZ2 = XYZ1_XYZ2
-            dist = np.linalg.norm(XYZ1 - XYZ2)
-            if dist > max_displacement:
-                max_displacement = float(dist)
-                displaced_atom = count
+        distances = np.linalg.norm(XYZ1 - XYZ2, axis=1)
+        displaced_atom = int(np.argmax(distances))
+        max_displacement = float(distances[displaced_atom])
+        if max_displacement == 0.0:
+            displaced_atom = None  # as before: no atom moved
     return {
         "RMSD": rmsd,
         "maximum displacement": max_displacement,
         "displaced atom": displaced_atom,
+        "symmetry": symmetry,
     }
 
 
@@ -285,8 +359,8 @@ def OB_RMSD(structure, reference, include_h=True, symmetry=False):
         Whether to include hydrogen atoms in the RMSD
 
     symmetry : bool = False
-        Whether to detect symmetric flips. Note this requires a lot of memory for
-        larger systems.
+        Whether to detect symmetric flips. Only used for a single molecule: in a
+        structure of several molecules the atoms are compared in order.
 
     Returns
     -------
@@ -300,6 +374,9 @@ def OB_RMSD(structure, reference, include_h=True, symmetry=False):
     The structure is modified in place to be optimally aligned with the
     reference.
     """
+    if symmetry and _n_fragments_ob(structure) > 1:
+        # Several molecules: compare the atoms in order (see the docstring)
+        symmetry = False
     align = ob.OBAlign(include_h, symmetry)
     align.SetTargetMol(structure)
 
@@ -332,6 +409,7 @@ def OB_RMSD(structure, reference, include_h=True, symmetry=False):
         "RMSD": rmsd,
         "maximum displacement": max_displacement,
         "displaced atom": displaced_atom,
+        "symmetry": symmetry,
     }
 
 
@@ -358,9 +436,10 @@ class AlignMixin:
             Whether to include hydrogen atoms in the RMSD
 
         symmetry : bool = False
-            Whether to detect symmetric flips. Note this requires a lot of memory for
-            larger systems. Only atoms equivalent by the molecule's graph are swapped;
-            the two O atoms of an acid group (COOH) are not, so rotamers of it differ.
+            Whether to detect symmetric flips. Only atoms equivalent by the
+            molecule's graph are swapped; the two O atoms of an acid group (COOH)
+            are not, so rotamers of it differ. Only used for a single molecule: in
+            a structure of several molecules the atoms are compared in order.
 
         symmetrize_terminal_groups : bool = False
             RDKit's option to also treat the terminal atoms of conjugated groups as
