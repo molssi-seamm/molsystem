@@ -6,7 +6,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>molsystem.align &#8212; MolSystem 2026.12.16 documentation</title>
+    <title>molsystem.align &#8212; MolSystem 2026.12.19 documentation</title>
   
   
   
@@ -47,7 +47,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-PQXXTJ2');</script>
 <!-- End Google Tag Manager -->
 
-    <script src="../../_static/documentation_options.js?v=7f226844"></script>
+    <script src="../../_static/documentation_options.js?v=9738cb86"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -61,7 +61,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.16" />
+  <meta name="docsearch:version" content="2026.12.19" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -515,6 +515,63 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 <span class="n">logger</span> <span class="o">=</span> <span class="n">logging</span><span class="o">.</span><span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
+<span class="c1">#: Symmetry-aware RMSD lists the ways the structure maps onto itself. RDKit keeps</span>
+<span class="c1">#: each as a map of all the atoms, about 26 bytes per atom per map, so the number</span>
+<span class="c1">#: of maps is capped at about this many atoms x maps (~1 GB).</span>
+<span class="n">MAX_ATOM_MATCHES</span> <span class="o">=</span> <span class="mi">40_000_000</span>
+<span class="c1">#: RDKit's own cap on the number of maps</span>
+<span class="n">RDKIT_MAX_MATCHES</span> <span class="o">=</span> <span class="mi">1_000_000</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_max_matches</span><span class="p">(</span><span class="n">n_atoms</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""How many symmetry maps RDKit may list for a structure of n_atoms."""</span>
+    <span class="k">return</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">RDKIT_MAX_MATCHES</span><span class="p">,</span> <span class="n">MAX_ATOM_MATCHES</span> <span class="o">//</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n_atoms</span><span class="p">)))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_align_in_order</span><span class="p">(</span><span class="n">structure</span><span class="p">,</span> <span class="n">reference</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The RMSD and 4x4 transform aligning ``structure`` onto ``reference``, atom i</span>
+<span class="sd">    onto atom i, as RDKit's ``GetAlignmentTransform`` gives them.</span>
+
+<span class="sd">    Computed here with numpy (the Kabsch method), since RDKit's overflows the</span>
+<span class="sd">    stack for structures of more than about 45,000 atoms.</span>
+<span class="sd">    """</span>
+    <span class="n">P</span> <span class="o">=</span> <span class="n">structure</span><span class="o">.</span><span class="n">GetConformer</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">GetPositions</span><span class="p">()</span>
+    <span class="n">Q</span> <span class="o">=</span> <span class="n">reference</span><span class="o">.</span><span class="n">GetConformer</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">GetPositions</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">P</span><span class="o">.</span><span class="n">shape</span> <span class="o">!=</span> <span class="n">Q</span><span class="o">.</span><span class="n">shape</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"The structures have different numbers of atoms: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">P</span><span class="p">)</span><span class="si">}</span><span class="s2"> and </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">Q</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+    <span class="n">p0</span> <span class="o">=</span> <span class="n">P</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">q0</span> <span class="o">=</span> <span class="n">Q</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+    <span class="n">H</span> <span class="o">=</span> <span class="p">(</span><span class="n">P</span> <span class="o">-</span> <span class="n">p0</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="p">(</span><span class="n">Q</span> <span class="o">-</span> <span class="n">q0</span><span class="p">)</span>
+    <span class="n">U</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">Vt</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">svd</span><span class="p">(</span><span class="n">H</span><span class="p">)</span>
+    <span class="n">d</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">det</span><span class="p">(</span><span class="n">Vt</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">U</span><span class="o">.</span><span class="n">T</span><span class="p">))</span>
+    <span class="n">R</span> <span class="o">=</span> <span class="n">Vt</span><span class="o">.</span><span class="n">T</span> <span class="o">@</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">([</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">d</span><span class="p">])</span> <span class="o">@</span> <span class="n">U</span><span class="o">.</span><span class="n">T</span>
+    <span class="n">moved</span> <span class="o">=</span> <span class="p">(</span><span class="n">P</span> <span class="o">-</span> <span class="n">p0</span><span class="p">)</span> <span class="o">@</span> <span class="n">R</span><span class="o">.</span><span class="n">T</span> <span class="o">+</span> <span class="n">q0</span>
+    <span class="n">rmsd</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(((</span><span class="n">moved</span> <span class="o">-</span> <span class="n">Q</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">mean</span><span class="p">()))</span>
+    <span class="n">transform</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">identity</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+    <span class="n">transform</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="p">:</span><span class="mi">3</span><span class="p">]</span> <span class="o">=</span> <span class="n">R</span>
+    <span class="n">transform</span><span class="p">[:</span><span class="mi">3</span><span class="p">,</span> <span class="mi">3</span><span class="p">]</span> <span class="o">=</span> <span class="n">q0</span> <span class="o">-</span> <span class="n">R</span> <span class="o">@</span> <span class="n">p0</span>
+    <span class="k">return</span> <span class="n">rmsd</span><span class="p">,</span> <span class="n">transform</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_n_fragments_ob</span><span class="p">(</span><span class="n">mol</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""The number of separate molecules (connected pieces) in an OBMol."""</span>
+    <span class="n">parent</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">mol</span><span class="o">.</span><span class="n">NumAtoms</span><span class="p">()))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">find</span><span class="p">(</span><span class="n">i</span><span class="p">):</span>
+        <span class="k">while</span> <span class="n">parent</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">!=</span> <span class="n">i</span><span class="p">:</span>
+            <span class="n">parent</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">parent</span><span class="p">[</span><span class="n">parent</span><span class="p">[</span><span class="n">i</span><span class="p">]]</span>
+            <span class="n">i</span> <span class="o">=</span> <span class="n">parent</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">i</span>
+
+    <span class="k">for</span> <span class="n">bond</span> <span class="ow">in</span> <span class="n">ob</span><span class="o">.</span><span class="n">OBMolBondIter</span><span class="p">(</span><span class="n">mol</span><span class="p">):</span>
+        <span class="n">i</span> <span class="o">=</span> <span class="n">find</span><span class="p">(</span><span class="n">bond</span><span class="o">.</span><span class="n">GetBeginAtomIdx</span><span class="p">()</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">j</span> <span class="o">=</span> <span class="n">find</span><span class="p">(</span><span class="n">bond</span><span class="o">.</span><span class="n">GetEndAtomIdx</span><span class="p">()</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="o">!=</span> <span class="n">j</span><span class="p">:</span>
+            <span class="n">parent</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">j</span>
+    <span class="k">return</span> <span class="nb">len</span><span class="p">({</span><span class="n">find</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">mol</span><span class="o">.</span><span class="n">NumAtoms</span><span class="p">())})</span>
+
 
 <div class="viewcode-block" id="RMSD">
 <a class="viewcode-back" href="../../api/molsystem.html#molsystem.align.RMSD">[docs]</a>
@@ -541,9 +598,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <span class="sd">        Whether to include hydrogen atoms in the RMSD</span>
 
 <span class="sd">    symmetry : bool = False</span>
-<span class="sd">        Whether to detect symmetric flips. Note this requires a lot of memory for</span>
-<span class="sd">        larger systems. Only atoms equivalent by the molecule's graph are swapped;</span>
-<span class="sd">        the two O atoms of an acid group (COOH) are not, so rotamers of it differ.</span>
+<span class="sd">        Whether to detect symmetric flips. Only atoms equivalent by the molecule's</span>
+<span class="sd">        graph are swapped; the two O atoms of an acid group (COOH) are not, so</span>
+<span class="sd">        rotamers of it differ. Only used for a single molecule: in a structure of</span>
+<span class="sd">        several molecules the atoms are compared in order, since swapping whole</span>
+<span class="sd">        identical molecules is not a symmetric flip, and listing those swaps takes</span>
+<span class="sd">        memory without bound (a box of 16,667 waters took ~490 GB).</span>
 
 <span class="sd">    symmetrize_terminal_groups : bool = False</span>
 <span class="sd">        RDKit's option to also treat the terminal atoms of conjugated groups as</span>
@@ -562,6 +622,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <span class="sd">        RMSD: The RMS between the structure and the reference.</span>
 <span class="sd">        maximum displacement: The maximum displacement of any atom.</span>
 <span class="sd">        displaced atom: The index of the atom with the maximum displacement.</span>
+<span class="sd">        symmetry: Whether symmetric flips were used.</span>
 <span class="sd">    """</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">.configuration</span><span class="w"> </span><span class="kn">import</span> <span class="n">_Configuration</span>
 
@@ -697,9 +758,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <span class="sd">        Whether to include hydrogen atoms in the RMSD</span>
 
 <span class="sd">    symmetry : bool = False</span>
-<span class="sd">        Whether to detect symmetric flips. Note this requires a lot of memory for</span>
-<span class="sd">        larger systems. Only atoms equivalent by the molecule's graph are swapped;</span>
-<span class="sd">        the two O atoms of an acid group (COOH) are not, so rotamers of it differ.</span>
+<span class="sd">        Whether to detect symmetric flips. Only atoms equivalent by the molecule's</span>
+<span class="sd">        graph are swapped; the two O atoms of an acid group (COOH) are not, so</span>
+<span class="sd">        rotamers of it differ. Only used for a single molecule: in a structure of</span>
+<span class="sd">        several molecules the atoms are compared in order, since swapping whole</span>
+<span class="sd">        identical molecules is not a symmetric flip, and listing those swaps takes</span>
+<span class="sd">        memory without bound (a box of 16,667 waters took ~490 GB).</span>
 
 <span class="sd">    symmetrize_terminal_groups : bool = False</span>
 <span class="sd">        RDKit's option to also treat the terminal atoms of conjugated groups as</span>
@@ -721,16 +785,28 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <span class="n">structure</span> <span class="o">=</span> <span class="n">rdmolops</span><span class="o">.</span><span class="n">RemoveHs</span><span class="p">(</span><span class="n">structure</span><span class="p">)</span>
         <span class="n">reference</span> <span class="o">=</span> <span class="n">rdmolops</span><span class="o">.</span><span class="n">RemoveHs</span><span class="p">(</span><span class="n">reference</span><span class="p">)</span>
 
+    <span class="k">if</span> <span class="n">symmetry</span> <span class="ow">and</span> <span class="nb">len</span><span class="p">(</span><span class="n">Chem</span><span class="o">.</span><span class="n">GetMolFrags</span><span class="p">(</span><span class="n">structure</span><span class="p">))</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="c1"># Several molecules: compare the atoms in order (see the docstring)</span>
+        <span class="n">symmetry</span> <span class="o">=</span> <span class="kc">False</span>
+
     <span class="k">if</span> <span class="n">symmetry</span><span class="p">:</span>
         <span class="c1"># RDKit by default treats the terminal atoms of conjugated groups as</span>
         <span class="c1"># equivalent: the two O of a COOH once its H is removed, so two rotamers</span>
         <span class="c1"># of an acid group look the same (0.10 vs 0.95 A for an Ala-Ala pair).</span>
         <span class="c1"># By default only true symmetry is used here.</span>
+        <span class="n">max_matches</span> <span class="o">=</span> <span class="n">_max_matches</span><span class="p">(</span><span class="n">structure</span><span class="o">.</span><span class="n">GetNumAtoms</span><span class="p">())</span>
         <span class="n">rmsd</span><span class="p">,</span> <span class="n">transform</span><span class="p">,</span> <span class="n">atom_map</span> <span class="o">=</span> <span class="n">rdMolAlign</span><span class="o">.</span><span class="n">GetBestAlignmentTransform</span><span class="p">(</span>
             <span class="n">structure</span><span class="p">,</span>
             <span class="n">reference</span><span class="p">,</span>
+            <span class="n">maxMatches</span><span class="o">=</span><span class="n">max_matches</span><span class="p">,</span>
             <span class="n">symmetrizeConjugatedTerminalGroups</span><span class="o">=</span><span class="n">symmetrize_terminal_groups</span><span class="p">,</span>
         <span class="p">)</span>
+        <span class="k">if</span> <span class="n">max_matches</span> <span class="o">&lt;</span> <span class="n">RDKIT_MAX_MATCHES</span><span class="p">:</span>
+            <span class="c1"># The maps listed may not include the atoms in order, which may be best</span>
+            <span class="n">plain</span><span class="p">,</span> <span class="n">plain_transform</span> <span class="o">=</span> <span class="n">_align_in_order</span><span class="p">(</span><span class="n">structure</span><span class="p">,</span> <span class="n">reference</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">plain</span> <span class="o">&lt;</span> <span class="n">rmsd</span><span class="p">:</span>
+                <span class="n">rmsd</span><span class="p">,</span> <span class="n">transform</span> <span class="o">=</span> <span class="n">plain</span><span class="p">,</span> <span class="n">plain_transform</span>
+                <span class="n">atom_map</span> <span class="o">=</span> <span class="p">[(</span><span class="n">i</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">structure</span><span class="o">.</span><span class="n">GetNumAtoms</span><span class="p">())]</span>
         <span class="n">AllChem</span><span class="o">.</span><span class="n">TransformMol</span><span class="p">(</span><span class="n">structure</span><span class="p">,</span> <span class="n">transform</span><span class="p">)</span>
 
         <span class="n">max_displacement</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span>
@@ -743,23 +819,21 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
                 <span class="n">max_displacement</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dist</span><span class="p">)</span>
                 <span class="n">displaced_atom</span> <span class="o">=</span> <span class="n">at1</span>
     <span class="k">else</span><span class="p">:</span>
-        <span class="n">rmsd</span><span class="p">,</span> <span class="n">transform</span> <span class="o">=</span> <span class="n">rdMolAlign</span><span class="o">.</span><span class="n">GetAlignmentTransform</span><span class="p">(</span><span class="n">structure</span><span class="p">,</span> <span class="n">reference</span><span class="p">)</span>
+        <span class="n">rmsd</span><span class="p">,</span> <span class="n">transform</span> <span class="o">=</span> <span class="n">_align_in_order</span><span class="p">(</span><span class="n">structure</span><span class="p">,</span> <span class="n">reference</span><span class="p">)</span>
         <span class="n">AllChem</span><span class="o">.</span><span class="n">TransformMol</span><span class="p">(</span><span class="n">structure</span><span class="p">,</span> <span class="n">transform</span><span class="p">)</span>
 
-        <span class="n">max_displacement</span> <span class="o">=</span> <span class="mf">0.0</span>
-        <span class="n">displaced_atom</span> <span class="o">=</span> <span class="kc">None</span>
         <span class="n">XYZ1</span> <span class="o">=</span> <span class="n">structure</span><span class="o">.</span><span class="n">GetConformer</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">GetPositions</span><span class="p">()</span>
         <span class="n">XYZ2</span> <span class="o">=</span> <span class="n">reference</span><span class="o">.</span><span class="n">GetConformer</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">GetPositions</span><span class="p">()</span>
-        <span class="k">for</span> <span class="n">count</span><span class="p">,</span> <span class="n">XYZ1_XYZ2</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">XYZ1</span><span class="p">,</span> <span class="n">XYZ2</span><span class="p">)):</span>
-            <span class="n">XYZ1</span><span class="p">,</span> <span class="n">XYZ2</span> <span class="o">=</span> <span class="n">XYZ1_XYZ2</span>
-            <span class="n">dist</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">XYZ1</span> <span class="o">-</span> <span class="n">XYZ2</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">dist</span> <span class="o">&gt;</span> <span class="n">max_displacement</span><span class="p">:</span>
-                <span class="n">max_displacement</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">dist</span><span class="p">)</span>
-                <span class="n">displaced_atom</span> <span class="o">=</span> <span class="n">count</span>
+        <span class="n">distances</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">XYZ1</span> <span class="o">-</span> <span class="n">XYZ2</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">displaced_atom</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">distances</span><span class="p">))</span>
+        <span class="n">max_displacement</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">distances</span><span class="p">[</span><span class="n">displaced_atom</span><span class="p">])</span>
+        <span class="k">if</span> <span class="n">max_displacement</span> <span class="o">==</span> <span class="mf">0.0</span><span class="p">:</span>
+            <span class="n">displaced_atom</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># as before: no atom moved</span>
     <span class="k">return</span> <span class="p">{</span>
         <span class="s2">"RMSD"</span><span class="p">:</span> <span class="n">rmsd</span><span class="p">,</span>
         <span class="s2">"maximum displacement"</span><span class="p">:</span> <span class="n">max_displacement</span><span class="p">,</span>
         <span class="s2">"displaced atom"</span><span class="p">:</span> <span class="n">displaced_atom</span><span class="p">,</span>
+        <span class="s2">"symmetry"</span><span class="p">:</span> <span class="n">symmetry</span><span class="p">,</span>
     <span class="p">}</span></div>
 
 
@@ -781,8 +855,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <span class="sd">        Whether to include hydrogen atoms in the RMSD</span>
 
 <span class="sd">    symmetry : bool = False</span>
-<span class="sd">        Whether to detect symmetric flips. Note this requires a lot of memory for</span>
-<span class="sd">        larger systems.</span>
+<span class="sd">        Whether to detect symmetric flips. Only used for a single molecule: in a</span>
+<span class="sd">        structure of several molecules the atoms are compared in order.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -796,6 +870,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <span class="sd">    The structure is modified in place to be optimally aligned with the</span>
 <span class="sd">    reference.</span>
 <span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">symmetry</span> <span class="ow">and</span> <span class="n">_n_fragments_ob</span><span class="p">(</span><span class="n">structure</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+        <span class="c1"># Several molecules: compare the atoms in order (see the docstring)</span>
+        <span class="n">symmetry</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">align</span> <span class="o">=</span> <span class="n">ob</span><span class="o">.</span><span class="n">OBAlign</span><span class="p">(</span><span class="n">include_h</span><span class="p">,</span> <span class="n">symmetry</span><span class="p">)</span>
     <span class="n">align</span><span class="o">.</span><span class="n">SetTargetMol</span><span class="p">(</span><span class="n">structure</span><span class="p">)</span>
 
@@ -828,6 +905,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         <span class="s2">"RMSD"</span><span class="p">:</span> <span class="n">rmsd</span><span class="p">,</span>
         <span class="s2">"maximum displacement"</span><span class="p">:</span> <span class="n">max_displacement</span><span class="p">,</span>
         <span class="s2">"displaced atom"</span><span class="p">:</span> <span class="n">displaced_atom</span><span class="p">,</span>
+        <span class="s2">"symmetry"</span><span class="p">:</span> <span class="n">symmetry</span><span class="p">,</span>
     <span class="p">}</span></div>
 
 
@@ -859,9 +937,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <span class="sd">            Whether to include hydrogen atoms in the RMSD</span>
 
 <span class="sd">        symmetry : bool = False</span>
-<span class="sd">            Whether to detect symmetric flips. Note this requires a lot of memory for</span>
-<span class="sd">            larger systems. Only atoms equivalent by the molecule's graph are swapped;</span>
-<span class="sd">            the two O atoms of an acid group (COOH) are not, so rotamers of it differ.</span>
+<span class="sd">            Whether to detect symmetric flips. Only atoms equivalent by the</span>
+<span class="sd">            molecule's graph are swapped; the two O atoms of an acid group (COOH)</span>
+<span class="sd">            are not, so rotamers of it differ. Only used for a single molecule: in</span>
+<span class="sd">            a structure of several molecules the atoms are compared in order.</span>
 
 <span class="sd">        symmetrize_terminal_groups : bool = False</span>
 <span class="sd">            RDKit's option to also treat the terminal atoms of conjugated groups as</span>

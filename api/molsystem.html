@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>molsystem package &#8212; MolSystem 2026.12.16 documentation</title>
+    <title>molsystem package &#8212; MolSystem 2026.12.19 documentation</title>
   
   
   
@@ -48,7 +48,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-PQXXTJ2');</script>
 <!-- End Google Tag Manager -->
 
-    <script src="../_static/documentation_options.js?v=7f226844"></script>
+    <script src="../_static/documentation_options.js?v=9738cb86"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -64,7 +64,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.16" />
+  <meta name="docsearch:version" content="2026.12.19" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -538,9 +538,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>reference</strong> (<em>Configuration</em><em>|</em><em>OBMol</em><em>|</em><em>RDKMol</em>) – The structure to compare and possibly align to</p></li>
 <li><p><strong>include_h</strong> (<em>bool = True</em>) – Whether to include hydrogen atoms in the RMSD</p></li>
-<li><p><strong>symmetry</strong> (<em>bool = False</em>) – Whether to detect symmetric flips. Note this requires a lot of memory for
-larger systems. Only atoms equivalent by the molecule’s graph are swapped;
-the two O atoms of an acid group (COOH) are not, so rotamers of it differ.</p></li>
+<li><p><strong>symmetry</strong> (<em>bool = False</em>) – Whether to detect symmetric flips. Only atoms equivalent by the
+molecule’s graph are swapped; the two O atoms of an acid group (COOH)
+are not, so rotamers of it differ. Only used for a single molecule: in
+a structure of several molecules the atoms are compared in order.</p></li>
 <li><p><strong>symmetrize_terminal_groups</strong> (<em>bool = False</em>) – RDKit’s option to also treat the terminal atoms of conjugated groups as
 equivalent (the two O of a COOH or NO2). Only with RDKit and symmetry.</p></li>
 <li><p><strong>align</strong> (<em>bool = False</em>) – Whether to transform the structure to the best alignment with
@@ -559,6 +560,14 @@ the target.</p></li>
 
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="molsystem.align.MAX_ATOM_MATCHES">
+<span class="sig-prename descclassname"><span class="pre">molsystem.align.</span></span><span class="sig-name descname"><span class="pre">MAX_ATOM_MATCHES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">40000000</span></span><a class="headerlink" href="#molsystem.align.MAX_ATOM_MATCHES" title="Link to this definition">#</a></dt>
+<dd><p>Symmetry-aware RMSD lists the ways the structure maps onto itself. RDKit keeps
+each as a map of all the atoms, about 26 bytes per atom per map, so the number
+of maps is capped at about this many atoms x maps (~1 GB).</p>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="molsystem.align.OB_RMSD">
 <span class="sig-prename descclassname"><span class="pre">molsystem.align.</span></span><span class="sig-name descname"><span class="pre">OB_RMSD</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">structure</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reference</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">include_h</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">symmetry</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/molsystem/align.html#OB_RMSD"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molsystem.align.OB_RMSD" title="Link to this definition">#</a></dt>
@@ -569,8 +578,8 @@ the target.</p></li>
 <li><p><strong>structure</strong> (<em>OBMol</em>) – The structure to align</p></li>
 <li><p><strong>reference</strong> (<em>OBMol</em>) – The structure to compare to.</p></li>
 <li><p><strong>include_h</strong> (<em>bool = True</em>) – Whether to include hydrogen atoms in the RMSD</p></li>
-<li><p><strong>symmetry</strong> (<em>bool = False</em>) – Whether to detect symmetric flips. Note this requires a lot of memory for
-larger systems.</p></li>
+<li><p><strong>symmetry</strong> (<em>bool = False</em>) – Whether to detect symmetric flips. Only used for a single molecule: in a
+structure of several molecules the atoms are compared in order.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -589,6 +598,12 @@ reference.</p>
 </div>
 </dd></dl>
 
+<dl class="py data">
+<dt class="sig sig-object py" id="molsystem.align.RDKIT_MAX_MATCHES">
+<span class="sig-prename descclassname"><span class="pre">molsystem.align.</span></span><span class="sig-name descname"><span class="pre">RDKIT_MAX_MATCHES</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">1000000</span></span><a class="headerlink" href="#molsystem.align.RDKIT_MAX_MATCHES" title="Link to this definition">#</a></dt>
+<dd><p>RDKit’s own cap on the number of maps</p>
+</dd></dl>
+
 <dl class="py function">
 <dt class="sig sig-object py" id="molsystem.align.RDK_RMSD">
 <span class="sig-prename descclassname"><span class="pre">molsystem.align.</span></span><span class="sig-name descname"><span class="pre">RDK_RMSD</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">structure</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">reference</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">include_h</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">symmetry</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">symmetrize_terminal_groups</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/molsystem/align.html#RDK_RMSD"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molsystem.align.RDK_RMSD" title="Link to this definition">#</a></dt>
@@ -599,9 +614,12 @@ reference.</p>
 <li><p><strong>structure</strong> (<em>RDKMol</em>) – The structure to align</p></li>
 <li><p><strong>reference</strong> (<em>RDKMol</em>) – The structure to compare to.</p></li>
 <li><p><strong>include_h</strong> (<em>bool = True</em>) – Whether to include hydrogen atoms in the RMSD</p></li>
-<li><p><strong>symmetry</strong> (<em>bool = False</em>) – Whether to detect symmetric flips. Note this requires a lot of memory for
-larger systems. Only atoms equivalent by the molecule’s graph are swapped;
-the two O atoms of an acid group (COOH) are not, so rotamers of it differ.</p></li>
+<li><p><strong>symmetry</strong> (<em>bool = False</em>) – Whether to detect symmetric flips. Only atoms equivalent by the molecule’s
+graph are swapped; the two O atoms of an acid group (COOH) are not, so
+rotamers of it differ. Only used for a single molecule: in a structure of
+several molecules the atoms are compared in order, since swapping whole
+identical molecules is not a symmetric flip, and listing those swaps takes
+memory without bound (a box of 16,667 waters took ~490 GB).</p></li>
 <li><p><strong>symmetrize_terminal_groups</strong> (<em>bool = False</em>) – RDKit’s option to also treat the terminal atoms of conjugated groups as
 equivalent (the two O of a COOH or NO2). Only with RDKit and symmetry.</p></li>
 </ul>
@@ -633,9 +651,12 @@ reference.</p>
 <li><p><strong>reference</strong> (<em>Configuration</em><em>, </em><em>RDKMol</em><em>, or </em><em>OBMol</em>) – A single configuration to match. if ‘structure’ is not a configuration,
 this must match the type of ‘structure’.</p></li>
 <li><p><strong>include_h</strong> (<em>bool = True</em>) – Whether to include hydrogen atoms in the RMSD</p></li>
-<li><p><strong>symmetry</strong> (<em>bool = False</em>) – Whether to detect symmetric flips. Note this requires a lot of memory for
-larger systems. Only atoms equivalent by the molecule’s graph are swapped;
-the two O atoms of an acid group (COOH) are not, so rotamers of it differ.</p></li>
+<li><p><strong>symmetry</strong> (<em>bool = False</em>) – Whether to detect symmetric flips. Only atoms equivalent by the molecule’s
+graph are swapped; the two O atoms of an acid group (COOH) are not, so
+rotamers of it differ. Only used for a single molecule: in a structure of
+several molecules the atoms are compared in order, since swapping whole
+identical molecules is not a symmetric flip, and listing those swaps takes
+memory without bound (a box of 16,667 waters took ~490 GB).</p></li>
 <li><p><strong>symmetrize_terminal_groups</strong> (<em>bool = False</em>) – RDKit’s option to also treat the terminal atoms of conjugated groups as
 equivalent (the two O of a COOH or NO2). Only with RDKit and symmetry.</p></li>
 <li><p><strong>align</strong> (<em>bool = False</em>) – Whether to transform the structure to the best alignment with
@@ -646,7 +667,8 @@ the reference.</p></li>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p><strong>{str</strong> – RMSD: The RMS between the structure and the reference.
 maximum displacement: The maximum displacement of any atom.
-displaced atom: The index of the atom with the maximum displacement.</p>
+displaced atom: The index of the atom with the maximum displacement.
+symmetry: Whether symmetric flips were used.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>float|int}</p>
@@ -3789,7 +3811,9 @@ A general implementation for molecular and periodic systems.</p>
 <li class="toc-h4 nav-item toc-entry"><a class="reference internal nav-link" href="#molsystem.align.AlignMixin.RMSD"><code class="docutils literal notranslate"><span class="pre">AlignMixin.RMSD()</span></code></a></li>
 </ul>
 </li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#molsystem.align.MAX_ATOM_MATCHES"><code class="docutils literal notranslate"><span class="pre">MAX_ATOM_MATCHES</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#molsystem.align.OB_RMSD"><code class="docutils literal notranslate"><span class="pre">OB_RMSD()</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#molsystem.align.RDKIT_MAX_MATCHES"><code class="docutils literal notranslate"><span class="pre">RDKIT_MAX_MATCHES</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#molsystem.align.RDK_RMSD"><code class="docutils literal notranslate"><span class="pre">RDK_RMSD()</span></code></a></li>
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#molsystem.align.RMSD"><code class="docutils literal notranslate"><span class="pre">RMSD()</span></code></a></li>
 </ul>
