@@ -187,8 +187,10 @@ class Cell(object):
 
         Returns
         -------
-        transform : [N][float*3] or ndarray
-            The transformation matrix
+        vectors : [3][float*3] or ndarray
+            The vectors a*, b* and c* as the rows, like the lattice vectors from
+            :meth:`vectors`, so ``vectors @ reciprocal.T`` is 2 pi times the unit
+            matrix.
         """
         a, b, c, alpha, beta, gamma = self.parameters
 
@@ -199,18 +201,14 @@ class Cell(object):
 
         twopi = 2 * math.pi
         V = a * b * c * math.sqrt(1 - ca**2 - cb**2 - cg**2 + 2 * ca * cb * cg)
-        # Transpose...
-        # [1 / a, -cg / (a * sg), b * c * (ca * cg - cb) / (V * sg)],
-        # [0, 1 / (b * sg), a * c * (cb * cg - ca) / (V * sg)],
-        # [0, 0, a * b * sg / V]
         T = [
-            [twopi / a, 0, 0],
-            [-twopi * cg / (a * sg), twopi / (b * sg), 0],
             [
+                twopi / a,
+                -twopi * cg / (a * sg),
                 twopi * b * c * (ca * cg - cb) / (V * sg),
-                twopi * a * c * (cb * cg - ca) / (V * sg),
-                twopi * a * b * sg / V,
             ],
+            [0, twopi / (b * sg), twopi * a * c * (cb * cg - ca) / (V * sg)],
+            [0, 0, twopi * a * b * sg / V],
         ]  # yapf: disable
 
         if as_array:
