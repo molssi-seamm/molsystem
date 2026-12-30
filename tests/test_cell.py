@@ -82,3 +82,31 @@ def test_cell_vectors():
         print(f"{cell1=}")
         print(f"{cell2=}")
     assert cell1 == cell2
+
+
+@pytest.mark.parametrize(
+    "parameters",
+    [
+        (3.1398, 3.1398, 4.7681, 90.0, 90.0, 120.0),
+        (3.8669, 3.8669, 3.8669, 60.0, 60.0, 60.0),
+        (5.1, 6.2, 7.3, 81.0, 97.0, 112.0),
+        (4.0, 5.0, 6.0, 90.0, 90.0, 90.0),
+    ],
+)
+def test_reciprocal_vectors(parameters):
+    """a*, b* and c* are the rows, and their lengths those of the rows."""
+    cell = Cell(*parameters)
+    vectors = cell.vectors(as_array=True)
+    correct = 2 * np.pi * np.linalg.inv(vectors).T
+
+    reciprocal = cell.reciprocal_vectors(as_array=True)
+    assert np.allclose(reciprocal, correct)
+    assert np.allclose(vectors @ reciprocal.T, 2 * np.pi * np.eye(3))
+    assert np.allclose(cell.reciprocal_vectors(), correct)
+    assert np.allclose(cell.reciprocal_lengths(), np.linalg.norm(correct, axis=1))
+
+
+def test_reciprocal_lengths_hexagonal():
+    """Brucite: a* and b* must be equal, or a k-point grid breaks the symmetry."""
+    lengths = Cell(3.1398, 3.1398, 4.7681, 90, 90, 120).reciprocal_lengths()
+    assert np.allclose(lengths, [2.3107, 2.3107, 1.3178], atol=1.0e-4)

@@ -1,6 +1,16 @@
 =======
 History
 =======
+2026.12.29 -- Bugfix: k-point grids for cells that are not orthogonal
+    * The lengths of the reciprocal lattice vectors were wrong for cells with angles
+      other than 90º, so the k-point grids that the VASP, DFTB+ and FHI-aims steps make
+      from a grid spacing were too fine along some axes, too coarse along others, and
+      could break the symmetry of the crystal. For example, hexagonal brucite with a
+      spacing of 0.35 1/Å and odd grids got 7x9x5 instead of 7x7x5. Orthogonal cells,
+      and grids given explicitly, were not affected.
+    * ``Cell.reciprocal_vectors()`` now has the vectors a*, b* and c* as its rows, as
+      ``Cell.vectors()`` does for a, b and c. They were the columns.
+
 2026.12.19 -- Bugfix: RMSD of a system of many molecules used all the memory
     * The RMSD with symmetry (used after optimizations and minimizations by the
       LAMMPS, MOPAC, DFTB+, Psi4, TorchANI and QuickMin steps, and by Conformer
