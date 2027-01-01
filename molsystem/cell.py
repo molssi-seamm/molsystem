@@ -413,25 +413,66 @@ class Cell(object):
     def from_vectors(self, vectors):
         """Set the cell parameters from the lattice vectors.
 
+        Only the lengths and angles are kept, so the cell itself is always in the
+        standard orientation: a along x, and b in the xy plane. If the vectors given are
+        not, anything Cartesian that came with them must be rotated in the same way,
+        using the matrix returned. Otherwise the atoms do not fit the cell::
+
+            R = configuration.cell.from_vectors(vectors)
+            configuration.atoms.set_coordinates(np.array(xyz) @ R, fractionals=False)
+
+        Forces and velocities are rotated as the coordinates are, and a tensor such as
+        the stress is ``R.T @ stress @ R``. Fractional coordinates are not rotated, but
+        see the note about left-handed vectors.
+
         Parameters
         ----------
         vectors : [[float*3]*3]
             The lattice vectors as a list [a, b, c]
-        """
-        if isinstance(vectors, numpy.ndarray):
-            vectors = vectors.tolist()
 
-        va = vectors[0]
-        vb = vectors[1]
-        vc = vectors[2]
+        Returns
+        -------
+        rotation : numpy.ndarray
+            The 3x3 matrix that rotates Cartesian row vectors to the orientation of the
+            cell, ``vectors @ rotation == cell.vectors()``. It is exactly the identity
+            if the vectors already are in the standard orientation.
+
+        Note
+        ----
+        If the vectors are left-handed the cell is that of -a, -b and -c, which are the
+        same lattice with the same lengths and angles, but right-handed. The result is
+        still a rotation, so the structure is not changed to its mirror image, but
+        ``vectors @ rotation == -cell.vectors()`` and fractional coordinates change
+        sign.
+        """
+        V = numpy.array(vectors, dtype=float)
+        if V.shape != (3, 3):
+            raise ValueError("The lattice vectors must be three vectors of length 3.")
+
+        va, vb, vc = V.tolist()
         a = math.hypot(*va)
         b = math.hypot(*vb)
         c = math.hypot(*vc)
+        volume = numpy.linalg.det(V)
+        if not abs(volume) > 1.0e-8 * a * b * c:
+            raise ValueError(
+                f"The lattice vectors {V.tolist()} do not make a cell: the volume is 0."
+            )
         alpha = math.degrees(math.acos(dot(vb, vc) / (b * c)))
         beta = math.degrees(math.acos(dot(va, vc) / (a * c)))
         gamma = math.degrees(math.acos(dot(va, vb) / (a * b)))
 
         self.parameters = [a, b, c, alpha, beta, gamma]
+
+        standard = self.vectors(as_array=True)
+        if numpy.allclose(V, standard, rtol=0.0, atol=1.0e-6):
+            return numpy.eye(3)
+
+        if volume < 0:
+            V = -V
+        # The nearest rotation, to remove any rounding error
+        U, _, Vt = numpy.linalg.svd(numpy.linalg.solve(V, standard))
+        return U @ Vt
 
 
 class _Cell(Cell):
