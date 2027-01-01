@@ -1,6 +1,16 @@
 =======
 History
 =======
+2027.1.1 -- The rotation of a cell set from lattice vectors
+    * ``Cell.from_vectors()`` now returns the rotation that takes the vectors it is given
+      to the standard orientation in which SEAMM keeps cells: a along x, and b in the xy
+      plane. Code that reads Cartesian coordinates, forces, velocities or stresses along
+      with the lattice vectors needs it to turn them in the same way; without it the
+      atoms do not fit the cell. The Extended XYZ reader in Read Structure needs this for
+      crystals whose cell is not in the standard orientation.
+    * Left-handed lattice vectors are handled without changing the structure to its
+      mirror image, and vectors that do not make a cell give a clear error.
+
 2026.12.29 -- Bugfix: k-point grids for cells that are not orthogonal
     * The lengths of the reciprocal lattice vectors were wrong for cells with angles
       other than 90º, so the k-point grids that the VASP, DFTB+ and FHI-aims steps make
