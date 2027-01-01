@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>History &#8212; MolSystem 2026.12.29 documentation</title>
+    <title>History &#8212; MolSystem 2027.1.1 documentation</title>
   
   
   
@@ -48,7 +48,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-PQXXTJ2');</script>
 <!-- End Google Tag Manager -->
 
-    <script src="_static/documentation_options.js?v=3a68bb4a"></script>
+    <script src="_static/documentation_options.js?v=e01e2b10"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -63,7 +63,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.29" />
+  <meta name="docsearch:version" content="2027.1.1" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -507,6 +507,17 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <section id="history">
 <h1>History<a class="headerlink" href="#history" title="Link to this heading">#</a></h1>
 <dl class="simple">
+<dt>2027.1.1 – The rotation of a cell set from lattice vectors</dt><dd><ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Cell.from_vectors()</span></code> now returns the rotation that takes the vectors it is given
+to the standard orientation in which SEAMM keeps cells: a along x, and b in the xy
+plane. Code that reads Cartesian coordinates, forces, velocities or stresses along
+with the lattice vectors needs it to turn them in the same way; without it the
+atoms do not fit the cell. The Extended XYZ reader in Read Structure needs this for
+crystals whose cell is not in the standard orientation.</p></li>
+<li><p>Left-handed lattice vectors are handled without changing the structure to its
+mirror image, and vectors that do not make a cell give a clear error.</p></li>
+</ul>
+</dd>
 <dt>2026.12.29 – Bugfix: k-point grids for cells that are not orthogonal</dt><dd><ul class="simple">
 <li><p>The lengths of the reciprocal lattice vectors were wrong for cells with angles
 other than 90º, so the k-point grids that the VASP, DFTB+ and FHI-aims steps make

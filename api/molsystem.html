@@ -7,7 +7,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>molsystem package &#8212; MolSystem 2026.12.29 documentation</title>
+    <title>molsystem package &#8212; MolSystem 2027.1.1 documentation</title>
   
   
   
@@ -48,7 +48,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-PQXXTJ2');</script>
 <!-- End Google Tag Manager -->
 
-    <script src="../_static/documentation_options.js?v=3a68bb4a"></script>
+    <script src="../_static/documentation_options.js?v=e01e2b10"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -64,7 +64,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="2026.12.29" />
+  <meta name="docsearch:version" content="2027.1.1" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -775,11 +775,38 @@ keep the direction, donor -&gt; acceptor (e.g. [C-]#[O+] -&gt; Fe).</p>
 <dt class="sig sig-object py" id="molsystem.cell.Cell.from_vectors">
 <span class="sig-name descname"><span class="pre">from_vectors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">vectors</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/molsystem/cell.html#Cell.from_vectors"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#molsystem.cell.Cell.from_vectors" title="Link to this definition">#</a></dt>
 <dd><p>Set the cell parameters from the lattice vectors.</p>
+<p>Only the lengths and angles are kept, so the cell itself is always in the
+standard orientation: a along x, and b in the xy plane. If the vectors given are
+not, anything Cartesian that came with them must be rotated in the same way,
+using the matrix returned. Otherwise the atoms do not fit the cell:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">R</span> <span class="o">=</span> <span class="n">configuration</span><span class="o">.</span><span class="n">cell</span><span class="o">.</span><span class="n">from_vectors</span><span class="p">(</span><span class="n">vectors</span><span class="p">)</span>
+<span class="n">configuration</span><span class="o">.</span><span class="n">atoms</span><span class="o">.</span><span class="n">set_coordinates</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">xyz</span><span class="p">)</span> <span class="o">@</span> <span class="n">R</span><span class="p">,</span> <span class="n">fractionals</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Forces and velocities are rotated as the coordinates are, and a tensor such as
+the stress is <code class="docutils literal notranslate"><span class="pre">R.T</span> <span class="pre">&#64;</span> <span class="pre">stress</span> <span class="pre">&#64;</span> <span class="pre">R</span></code>. Fractional coordinates are not rotated, but
+see the note about left-handed vectors.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>vectors</strong> (<em>[</em><em>[</em><em>float*3</em><em>]</em><em>*3</em><em>]</em>) – The lattice vectors as a list [a, b, c]</p>
 </dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>rotation</strong> – The 3x3 matrix that rotates Cartesian row vectors to the orientation of the
+cell, <code class="docutils literal notranslate"><span class="pre">vectors</span> <span class="pre">&#64;</span> <span class="pre">rotation</span> <span class="pre">==</span> <span class="pre">cell.vectors()</span></code>. It is exactly the identity
+if the vectors already are in the standard orientation.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>numpy.ndarray</p>
+</dd>
 </dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>If the vectors are left-handed the cell is that of -a, -b and -c, which are the
+same lattice with the same lengths and angles, but right-handed. The result is
+still a rotation, so the structure is not changed to its mirror image, but
+<code class="docutils literal notranslate"><span class="pre">vectors</span> <span class="pre">&#64;</span> <span class="pre">rotation</span> <span class="pre">==</span> <span class="pre">-cell.vectors()</span></code> and fractional coordinates change
+sign.</p>
+</div>
 </dd></dl>
 
 <dl class="py property">
